@@ -8,9 +8,11 @@
     "scheme": "barberagendaapp",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/images/icon.png"
+      "icon": "./assets/images/icon.png",
+      "bundleIdentifier": "com.barberagenda.app"
     },
     "android": {
+      "package": "com.barberagenda.app",
       "adaptiveIcon": {
         "backgroundColor": "#27100A",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -33,7 +35,13 @@
           "imageWidth": 160
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.REPLACE_WITH_IOS_CLIENT_ID"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

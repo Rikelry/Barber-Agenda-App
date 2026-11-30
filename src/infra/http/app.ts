@@ -30,6 +30,8 @@ import { BuscarUsuarioUseCase } from '../../usecase/BuscarUsuarioUseCase'
 import { EncerrarSessaoUseCase } from '../../usecase/EncerrarSessaoUseCase'
 import { AtualizarUsuarioUseCase } from '../../usecase/AtualizarUsuarioUseCase'
 import { RenovarTokenUseCase } from '../../usecase/RenovarTokenUseCase'
+import { AutenticarComGoogleUseCase } from '../../usecase/AutenticarComGoogleUseCase'
+import { GoogleTokenVerifier } from '../services/GoogleTokenVerifier'
 import { SolicitarRecuperacaoSenhaUseCase } from '../../usecase/SolicitarRecuperacaoSenhaUseCase'
 import { RedefinirSenhaUseCase } from '../../usecase/RedefinirSenhaUseCase'
 import { ExcluirContaUseCase } from '../../usecase/ExcluirContaUseCase'
@@ -117,6 +119,13 @@ const encerrarSessaoUseCase = new EncerrarSessaoUseCase()
 const atualizarUsuarioUseCase = new AtualizarUsuarioUseCase(usuarioRepository, barbeariaRepository, profissionalRepository)
 const excluirContaUseCase = new ExcluirContaUseCase(usuarioRepository)
 const renovarTokenUseCase = new RenovarTokenUseCase(usuarioRepository, barbeariaRepository, profissionalRepository)
+const googleTokenVerifier = new GoogleTokenVerifier()
+const autenticarComGoogleUseCase = new AutenticarComGoogleUseCase(
+  usuarioRepository,
+  googleTokenVerifier,
+  barbeariaRepository,
+  profissionalRepository
+)
 
 // RF030 — Recuperação de senha
 const passwordResetTokenRepository = new SupabasePasswordResetTokenRepository()
@@ -141,11 +150,14 @@ const usuarioController = new UsuarioController(
   solicitarRecuperacaoSenhaUseCase,
   redefinirSenhaUseCase,
   excluirContaUseCase,
-  renovarTokenUseCase
+  renovarTokenUseCase,
+  autenticarComGoogleUseCase
 )
 
+const servicoRepository = new SupabaseServicoRepository()
+const businessHoursRepository = new SupabaseBusinessHoursRepository()
 const criarBarbeariaUseCase = new CriarBarbeariaUseCase(barbeariaRepository, usuarioRepository)
-const listarBarbeariasUseCase = new ListarBarbeariasUseCase(barbeariaRepository)
+const listarBarbeariasUseCase = new ListarBarbeariasUseCase(barbeariaRepository, servicoRepository, businessHoursRepository)
 const buscarBarbeariaPorIdUseCase = new BuscarBarbeariaPorIdUseCase(barbeariaRepository)
 const atualizarBarbeariaUseCase = new AtualizarBarbeariaUseCase(barbeariaRepository)
 const barbeariaController = new BarbeariaController(
@@ -155,7 +167,6 @@ const barbeariaController = new BarbeariaController(
   atualizarBarbeariaUseCase
 )
 
-const businessHoursRepository = new SupabaseBusinessHoursRepository()
 const criarHorarioFuncionamentoUseCase = new CriarHorarioFuncionamentoUseCase(businessHoursRepository, barbeariaRepository)
 const listarHorariosFuncionamentoUseCase = new ListarHorariosFuncionamentoUseCase(businessHoursRepository)
 const businessHoursController = new BusinessHoursController(
@@ -192,7 +203,6 @@ const profissionalController = new ProfissionalController(
   buscarMeuProfissionalUseCase
 )
 
-const servicoRepository = new SupabaseServicoRepository()
 const cadastrarServicoUseCase = new CadastrarServicoUseCase(servicoRepository, barbeariaRepository)
 const atualizarServicoUseCase = new AtualizarServicoUseCase(servicoRepository, barbeariaRepository)
 const listarServicosUseCase = new ListarServicosUseCase(servicoRepository, barbeariaRepository)

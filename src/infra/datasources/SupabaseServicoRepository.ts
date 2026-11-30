@@ -47,6 +47,18 @@ export class SupabaseServicoRepository implements IServicoRepository {
     return (data ?? []).map(mapRowParaServico)
   }
 
+  async listarPorBarbershopIds(barbershopIds: string[]): Promise<Servico[]> {
+    if (barbershopIds.length === 0) return []
+    const { data, error } = await supabase
+      .from('services')
+      .select('*')
+      .in('barbershop_id', barbershopIds)
+      .order('created_at', { ascending: false })
+
+    if (error) throw new Error(`Erro ao listar serviços: ${error.message}`)
+    return (data ?? []).map(mapRowParaServico)
+  }
+
   async buscarPorId(id: string, barbershopId: string): Promise<Servico | null> {
     const { data, error } = await supabase
       .from('services')

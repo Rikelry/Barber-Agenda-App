@@ -34,12 +34,13 @@ const fonte = (
   horarios: Record<string, BusinessHours[]>,
 ): IBarbershopDataSource =>
   ({
-    listBarbershops: async () => barbearias,
-    listServices: async (id: string) => {
-      if (!servicos[id]) throw new Error("falhou");
-      return servicos[id].map((n) => servico(id, n));
-    },
-    listBusinessHours: async (id: string) => horarios[id] ?? [],
+    // Uma chamada só; barbearia sem serviços cadastrados vem com a lista vazia.
+    listBarbershopSummaries: async () =>
+      barbearias.map((b) => ({
+        barbershop: b,
+        services: (servicos[b.id] ?? []).map((n) => servico(b.id, n)),
+        hours: horarios[b.id] ?? [],
+      })),
   }) as unknown as IBarbershopDataSource;
 
 describe("HomeUseCases", () => {
