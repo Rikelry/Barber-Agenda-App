@@ -1,5 +1,5 @@
-// Foto do portfólio (canvas de telas): a foto grande, legenda, serviço e quem fez, com
-// "Quero este corte" para o cliente; no próprio portfólio, Excluir com confirmação.
+// Foto do portfólio (canvas de telas): a foto grande, legenda, serviço e quem fez; no próprio
+// portfólio, Excluir com confirmação.
 
 import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -24,7 +24,13 @@ const FotoPortfolio = () => {
       <ScreenHeader title="Foto" onBack={actions.goBack} />
       {!foto ? (
         <View style={{ padding: spacing.lg }}>
-          <ScreenState status={state.status === "content" ? "error" : state.status} loadingLabel="Carregando foto" errorMessage={state.errorMessage} onRetry={actions.retry} emptyTitle="" />
+          <ScreenState
+            status={state.status === "content" ? "error" : state.status}
+            loadingLabel="Carregando foto"
+            errorMessage={state.errorMessage}
+            onRetry={actions.retry}
+            emptyTitle=""
+          />
         </View>
       ) : (
         <>
@@ -48,41 +54,39 @@ const FotoPortfolio = () => {
               </Typography>
             ) : null}
           </ScrollView>
-          <View style={{ padding: spacing.lg, gap: spacing.sm }}>
-            {!state.mine ? (
-              <Button variant="filled" size="medium" fullWidth onPress={actions.wantThisCut}>
-                Quero este corte
-              </Button>
-            ) : state.confirmingRemove ? (
-              <View style={{ gap: spacing.sm }} accessibilityLiveRegion="polite">
-                <Typography variant="bodyMedium" weight="700">
-                  Excluir esta foto do portfólio?
-                </Typography>
-                <View style={{ flexDirection: "row", gap: spacing.sm }}>
-                  <Button variant="text" size="small" style={{ flex: 1 }} onPress={actions.dismissRemove}>
-                    Voltar
-                  </Button>
-                  <Button
-                    variant="filled"
-                    size="small"
-                    style={{ flex: 1, backgroundColor: colors.error }}
-                    onPress={actions.confirmRemove}
-                    disabled={state.removing}
-                  >
-                    <Typography variant="labelLarge" color="onError">
-                      {state.removing ? "Excluindo..." : "Sim, excluir"}
-                    </Typography>
-                  </Button>
+          {state.mine ? (
+            <View style={{ padding: spacing.lg, gap: spacing.sm }}>
+              {state.confirmingRemove ? (
+                <View style={{ gap: spacing.sm }} accessibilityLiveRegion="polite">
+                  <Typography variant="bodyMedium" weight="700">
+                    Excluir esta foto do portfólio?
+                  </Typography>
+                  <View style={{ flexDirection: "row", gap: spacing.sm }}>
+                    <Button variant="text" size="small" style={{ flex: 1 }} onPress={actions.dismissRemove}>
+                      Voltar
+                    </Button>
+                    <Button
+                      variant="filled"
+                      size="small"
+                      style={{ flex: 1, backgroundColor: colors.error }}
+                      onPress={actions.confirmRemove}
+                      disabled={state.removing}
+                    >
+                      <Typography variant="labelLarge" color="onError">
+                        {state.removing ? "Excluindo..." : "Sim, excluir"}
+                      </Typography>
+                    </Button>
+                  </View>
                 </View>
-              </View>
-            ) : (
-              <Button variant="outlined" size="medium" fullWidth onPress={actions.askRemove} style={{ borderColor: colors.error }}>
-                <Typography variant="labelLarge" color="error">
-                  Excluir foto
-                </Typography>
-              </Button>
-            )}
-          </View>
+              ) : (
+                <Button variant="outlined" size="medium" fullWidth onPress={actions.askRemove} style={{ borderColor: colors.error }}>
+                  <Typography variant="labelLarge" color="error">
+                    Excluir foto
+                  </Typography>
+                </Button>
+              )}
+            </View>
+          ) : null}
         </>
       )}
     </SafeAreaView>
