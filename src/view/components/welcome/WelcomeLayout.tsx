@@ -12,8 +12,8 @@ import {
     Easing,
     KeyboardAvoidingView,
     PanResponder,
-    Platform,
     Pressable,
+    ScrollView,
     StyleSheet,
     View,
     type LayoutChangeEvent,
@@ -137,6 +137,8 @@ const SheetRetratil = ({ collapsed, onExpand, onCollapse, children, conteudo, su
                 borderTopRightRadius: theme.shapes.extraLargeTop,
                 backgroundColor: colors.surface,
                 transform: [{ translateY: deslocamento }],
+                // Com o teclado aberto o painel encolhe e o conteúdo rola, sem esconder os campos.
+                flexShrink: 1,
             }}
         >
             <View {...gesto.panHandlers}>
@@ -157,24 +159,26 @@ const SheetRetratil = ({ collapsed, onExpand, onCollapse, children, conteudo, su
                     />
                 </Pressable>
             </View>
-            <Animated.View style={{ height: alturaPronta ? alturaAnimada : undefined, overflow: "hidden" }}>
-                <Animated.View
-                    onLayout={aoMedirConteudo}
-                    style={{
-                        position: alturaPronta ? "absolute" : "relative",
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        paddingHorizontal: spacing.xxl,
-                        paddingTop: spacing.xs,
-                        gap: spacing.lg,
-                        opacity: conteudo,
-                        transform: [{ translateY: conteudo.interpolate({ inputRange: [0, 1], outputRange: [spacing.md, 0] }) }],
-                    }}
-                >
-                    {children}
+            <ScrollView style={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled" bounces={false}>
+                <Animated.View style={{ height: alturaPronta ? alturaAnimada : undefined, overflow: "hidden" }}>
+                    <Animated.View
+                        onLayout={aoMedirConteudo}
+                        style={{
+                            position: alturaPronta ? "absolute" : "relative",
+                            top: 0,
+                            left: 0,
+                            right: 0,
+                            paddingHorizontal: spacing.xxl,
+                            paddingTop: spacing.xs,
+                            gap: spacing.lg,
+                            opacity: conteudo,
+                            transform: [{ translateY: conteudo.interpolate({ inputRange: [0, 1], outputRange: [spacing.md, 0] }) }],
+                        }}
+                    >
+                        {children}
+                    </Animated.View>
                 </Animated.View>
-            </Animated.View>
+            </ScrollView>
         </Animated.View>
     );
 };
@@ -236,7 +240,7 @@ export const WelcomeLayout = ({ sheetKey, compact = false, collapsed, onExpand, 
                 pointerEvents="none"
                 style={[StyleSheet.absoluteFill, { backgroundColor: overlay.scrim, opacity: overlay.scrimOpacity }]}
             />
-            <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+            <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
                 {/* Tocar fora do sheet recolhe as opções. */}
                 <Pressable
                     onPress={collapsed ? undefined : onCollapse}

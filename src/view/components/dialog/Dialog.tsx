@@ -2,7 +2,7 @@
 // campo) e as ações alinhadas à direita. Tocar fora ou voltar fecha.
 
 import type { ReactNode } from "react";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Pressable, View } from "react-native";
 
 import { useDesignSystem } from "@/view/components/themeProvider";
 import { Typography } from "@/view/components/typography";
@@ -25,7 +25,7 @@ export const Dialog = ({ visible, title, supportingText, onDismiss, children, ac
     return (
         <Modal transparent visible={visible} animationType="fade" onRequestClose={onDismiss} statusBarTranslucent>
             <KeyboardAvoidingView
-                behavior={Platform.OS === "ios" ? "padding" : undefined}
+                behavior="padding"
                 style={{ flex: 1, justifyContent: "center", padding: spacing.xxl }}
             >
                 <Pressable
