@@ -144,7 +144,6 @@ const Home = () => {
                       rating={b.rating}
                       reviewCount={b.reviewCount}
                       distanceKm={b.distanceKm}
-                      isOpen={b.isOpen}
                       onPress={() => actions.openHighlight(b.id)}
                     />
                   ))

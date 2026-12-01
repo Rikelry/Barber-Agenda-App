@@ -1,6 +1,6 @@
 // Card horizontal de barbearia (lista vertical "Barbearias em destaque"): foto à esquerda
-// (~38% da largura) e, à direita, nome, local, distância, nota, status e seta. O card inteiro é
-// um botão. Nota, avaliações, distância e status só aparecem quando existem.
+// (~38% da largura) e, à direita, nome, local, distância, nota e seta. O card inteiro é
+// um botão. Nota, avaliações e distância só aparecem quando existem.
 
 import { Platform, Pressable, StyleSheet, View } from "react-native";
 
@@ -8,7 +8,7 @@ import { Icon } from "@/view/components/icon";
 import { useDesignSystem } from "@/view/components/themeProvider";
 import { Thumbnail } from "@/view/components/thumbnail";
 import { Typography } from "@/view/components/typography";
-import { componentSizes, overlay, statusColors, withAlpha } from "@/view/theme";
+import { componentSizes, withAlpha } from "@/view/theme";
 
 export type BarbershopCardProps = {
     name: string;
@@ -17,8 +17,6 @@ export type BarbershopCardProps = {
     rating: number | null;
     reviewCount: number | null;
     distanceKm: number | null;
-    /** null: sem horário cadastrado, o status não aparece. */
-    isOpen: boolean | null;
     onPress: () => void;
 };
 
@@ -40,14 +38,12 @@ export const BarbershopCard = ({
     rating,
     reviewCount,
     distanceKm,
-    isOpen,
     onPress,
 }: BarbershopCardProps) => {
     const { theme } = useDesignSystem();
     const { colors, spacing } = theme;
     const local = distanceKm === null ? location : `${location} · ${umaCasa(distanceKm)} km`;
     const avaliacoes = reviewCount === null ? "" : ` (${reviewCount} ${reviewCount === 1 ? "avaliação" : "avaliações"})`;
-    const status = isOpen === null ? "" : isOpen ? ", aberto agora" : ", fechado agora";
     const nota = rating === null ? "" : `, nota ${umaCasa(rating)}${avaliacoes}`;
     const iconeLinha = spacing.lg + spacing.xs;
 
@@ -55,7 +51,7 @@ export const BarbershopCard = ({
         <Pressable
             onPress={onPress}
             accessibilityRole="button"
-            accessibilityLabel={`${name}, ${local}${nota}${status}`}
+            accessibilityLabel={`${name}, ${local}${nota}`}
             accessibilityHint="Abre os detalhes da barbearia"
             android_ripple={{ color: withAlpha(colors.primary, theme.state.pressed) }}
             style={({ pressed }) => ({
@@ -115,7 +111,6 @@ export const BarbershopCard = ({
                             </Typography>
                         </View>
                     ) : null}
-                    {isOpen !== null ? <OpenNowBadge open={isOpen} /> : null}
                 </View>
                 <View
                     style={{
@@ -149,39 +144,6 @@ const BarbershopPlaceholder = ({ name }: { name: string }) => {
                 {monograma(name)}
             </Typography>
             <Icon name="store" size={spacing.xl} color={colors.secondary} />
-        </View>
-    );
-};
-
-export type OpenNowBadgeProps = { open: boolean };
-
-/**
- * Selo "Aberto agora"/"Fechado agora": fundo tonal com ponto verde (ou contorno quando fechado).
- * O texto fica na cor do texto principal: verde sobre o verde claro não chega a 4,5:1.
- */
-export const OpenNowBadge = ({ open }: OpenNowBadgeProps) => {
-    const { theme } = useDesignSystem();
-    const { colors, spacing } = theme;
-    const verde = statusColors.confirmed.container;
-    const lado = componentSizes.home.statusDot;
-
-    return (
-        <View
-            style={{
-                alignSelf: "flex-start",
-                flexDirection: "row",
-                alignItems: "center",
-                gap: spacing.xs + spacing.xs / 2,
-                paddingHorizontal: spacing.sm + spacing.xs / 2,
-                paddingVertical: spacing.xs / 2,
-                borderRadius: theme.shapes.full,
-                backgroundColor: open ? withAlpha(verde, overlay.statusTint) : colors.surfaceContainerHighest,
-            }}
-        >
-            <View style={{ width: lado, height: lado, borderRadius: theme.shapes.full, backgroundColor: open ? verde : colors.outline }} />
-            <Typography variant="labelMedium" weight="700" color="onSurface">
-                {open ? "Aberto agora" : "Fechado agora"}
-            </Typography>
         </View>
     );
 };

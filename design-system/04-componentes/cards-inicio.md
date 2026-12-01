@@ -15,7 +15,7 @@ Origem no sistema base: Material 3, Card e Top app bar. Situação: Novo. Motivo
 1. **HomeHeader:** contêiner `color.action` de cantos retos (sem arredondamento embaixo, decisão do produto). Ao fundo, arcos finos concêntricos (SVG próprio `assets/images/home/cabecalho-arcos.svg`) em `overlay.header-pattern`, à direita e ao centro, sem receber toque nem leitura. Título "Barber Agenda" (`headlineMedium` 700 em `color.on-action`), avatar com alvo de 48 dp e, embaixo, a barra de busca (`barra-busca.md`), que filtra as barbearias do Início por nome ou endereço, junto com os chips de categoria.
 2. **NextAppointmentCard:** contêiner `color.container`, raio 16, `elevation.card`. Tem cabeçalho com ícone, título e status em pílula `color.success`, foto de 88 dp, nome, data · hora, serviço · profissional e a pílula "Ver detalhes" em `color.secondary-container`.
 3. **CategoryChip:** linha única de chips no estilo das abas de filtro do WhatsApp: Tudo, Cabelo, Barba, Combo e Sobrancelha. Cápsula de 36 dp, raio total, largura do texto (esticando para preencher a linha), sem título de seção, rótulo `labelLarge` e sem ícone. Selecionado: fundo `color.action` e texto `color.surface`. Demais: fundo transparente, borda de 1 dp `outlineVariant` e texto `color.secondary`. Só um fica selecionado; "Tudo" remove o filtro. Rola na horizontal sem comprimir os chips.
-4. **BarbershopCard:** contêiner `color.surface-container` com borda `outlineVariant` e raio 16. A foto cadastrada ocupa 36 % da largura, à esquerda. Sem foto, aparece um placeholder com o monograma da barbearia (por exemplo, "DC") e um ícone de loja sobre `color.secondary-container`. À direita: nome (até 2 linhas), endereço (até 2 linhas) · distância, nota (avaliações), selo "Aberto agora" e seta em círculo de 32 dp.
+4. **BarbershopCard:** contêiner `color.surface-container` com borda `outlineVariant` e raio 16. A foto cadastrada ocupa 36 % da largura, à esquerda. Sem foto, aparece um placeholder com o monograma da barbearia (por exemplo, "DC") e um ícone de loja sobre `color.secondary-container`. À direita: nome (até 2 linhas), endereço (até 2 linhas) · distância, nota (avaliações) e seta em círculo de 32 dp. O selo "Aberto agora" saiu do card por decisão do produto; o status de funcionamento fica no detalhe da barbearia.
 5. **InspirationCard:** 156 × 196 dp, raio 16. Foto com véu `overlay.scrim` na base, nome em branco e seta em círculo `color.secondary`.
 
 ## Variantes
@@ -24,7 +24,6 @@ Origem no sistema base: Material 3, Card e Top app bar. Situação: Novo. Motivo
 | --- | --- | --- |
 | NextAppointmentEmpty | Sem agendamento futuro | `color.container`, botão filled |
 | CategoryChip selecionado | Filtro ativo | `color.action`, `color.surface` |
-| OpenNowBadge aberto/fechado | Status pelos horários | `overlay.status-tint` + `color.success` / `surfaceContainerHighest` + `outline` |
 
 ## Estados
 
@@ -40,7 +39,6 @@ Origem no sistema base: Material 3, Card e Top app bar. Situação: Novo. Motivo
 
 - Alvo de toque: todos os botões têm pelo menos 48 dp, e os cards são maiores que isso.
 - Contraste: `brown-900` sobre `beige-100` dá 12,0:1, branco sobre `green-600` dá 4,8:1 e branco sobre o véu fica acima de 4,5:1 em fotos claras.
-- O texto do selo "Aberto agora" usa `color.on-surface`, e não verde, para passar de 4,5:1 (conflito registrado em `02-tokens.md`).
 - Nota, avaliações e distância só aparecem quando a API tiver esses dados.
 
 ## Faça e evite
