@@ -17,6 +17,7 @@ jest.mock("expo-router", () => ({
 }));
 jest.mock("@/di/container", () => ({
   barbershopUseCases: {},
+  mapsService: { openAddress: async () => undefined },
   // Portfólio vazio: as telas só não mostram as fotos.
   portfolioUseCases: { listByBarbershop: async () => [], listByProfessional: async () => [], listInspirations: async () => [] },
 }));
@@ -60,6 +61,19 @@ describe("useBarbeirosViewModel", () => {
 });
 
 describe("useDetalheBarbeariaViewModel", () => {
+  it("tocar no endereço abre a barbearia no app de mapas", async () => {
+    mockParams = { id: "b1" };
+    const casos = casosFalsos();
+    const mapas = { openAddress: jest.fn(async (_endereco: string) => undefined) };
+    const portfolio = { listByBarbershop: async () => [] } as unknown as Parameters<typeof useDetalheBarbeariaViewModel>[1];
+    const { result } = await renderHook(() => useDetalheBarbeariaViewModel(casos, portfolio, mapas));
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+    await act(async () => {
+      result.current[1].openMap();
+    });
+    expect(mapas.openAddress).toHaveBeenCalledWith("Rua A");
+  });
+
   it("carrega pelo id da rota e tenta de novo depois de um erro", async () => {
     mockParams = { id: "b1" };
     const casos = casosFalsos();
