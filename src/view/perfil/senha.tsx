@@ -1,6 +1,6 @@
 // Trocar senha (canvas de telas): senha atual, nova senha e Salvar.
 
-import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "@/view/components/button";
@@ -19,7 +19,7 @@ const TrocarSenha = () => {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <ScreenHeader title="Trocar senha" onBack={actions.goBack} />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         {state.status !== "content" ? (
           <View style={{ padding: spacing.lg }}>
             <ScreenState

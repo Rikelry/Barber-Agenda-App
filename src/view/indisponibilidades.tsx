@@ -1,7 +1,7 @@
 // Indisponibilidades (padrão 6 de 05-padroes.md): bloqueio recorrente (dias da semana) ou
 // pontual (uma data), com horário e motivo, e a lista de bloqueios ativos com remover.
 
-import { ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "@/view/components/button";
@@ -90,153 +90,155 @@ const Indisponibilidades = () => {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <ScreenHeader title="Indisponibilidades" onBack={actions.goBack} />
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }} keyboardShouldPersistTaps="handled">
-        <SegmentedButton
-          accessibilityLabel="Tipo de bloqueio"
-          segments={[
-            { value: "recorrente", label: "Recorrente" },
-            { value: "pontual", label: "Pontual" },
-          ]}
-          selected={state.tab}
-          onSelect={actions.setTab}
-        />
-
-        <Card variant="filled" style={{ gap: spacing.md }}>
-          <Typography variant="titleSmall" weight="700" accessibilityRole="header">
-            {recorrente ? "Adicionar Bloqueio Recorrente" : "Adicionar Bloqueio Pontual"}
-          </Typography>
-          {recorrente ? (
-            <View style={{ gap: spacing.xs }}>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-                {ORDEM.map((d) => (
-                  <Chip
-                    key={d}
-                    variant="filter"
-                    label={CURTOS[d] ?? ""}
-                    selected={state.days.includes(d)}
-                    onPress={() => actions.toggleDay(d)}
-                  />
-                ))}
-              </View>
-              {state.fieldErrors.days ? (
-                <Typography variant="bodySmall" color="error">
-                  {state.fieldErrors.days}
-                </Typography>
-              ) : null}
-            </View>
-          ) : (
-            <View style={{ gap: spacing.xs }}>
-              <WeekCalendar
-                monthLabel={`${MESES[escolhida.getMonth()]} ${escolhida.getFullYear()}`}
-                days={semana}
-                canGoBack={domingo.getTime() > new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - hoje.getDay()).getTime()}
-                onPrevious={() => mudarSemana(-7)}
-                onNext={() => mudarSemana(7)}
-                onSelect={actions.setDate}
-              />
-              {state.fieldErrors.date ? (
-                <Typography variant="bodySmall" color="error">
-                  {state.fieldErrors.date}
-                </Typography>
-              ) : null}
-            </View>
-          )}
-          <View style={{ flexDirection: "row", gap: spacing.md }}>
-            <View style={{ flex: 1 }}>
-              <TextField
-                label="Horário Inicial"
-                value={state.startTime}
-                onChangeText={actions.setStartTime}
-                keyboardType="number-pad"
-                maxLength={5}
-                errorText={state.fieldErrors.startTime}
-              />
-            </View>
-            <View style={{ flex: 1 }}>
-              <TextField
-                label="Horário Final"
-                value={state.endTime}
-                onChangeText={actions.setEndTime}
-                keyboardType="number-pad"
-                maxLength={5}
-                errorText={state.fieldErrors.endTime}
-              />
-            </View>
-          </View>
-          <TextField
-            label="Motivo (opcional)"
-            placeholder={recorrente ? "Ex: Almoço com a equipe" : "Ex: Exame médico"}
-            value={state.reason}
-            onChangeText={actions.setReason}
-            maxLength={255}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }} keyboardShouldPersistTaps="handled">
+          <SegmentedButton
+            accessibilityLabel="Tipo de bloqueio"
+            segments={[
+              { value: "recorrente", label: "Recorrente" },
+              { value: "pontual", label: "Pontual" },
+            ]}
+            selected={state.tab}
+            onSelect={actions.setTab}
           />
-          {state.errorMessage ? (
-            <Typography variant="bodyMedium" color="error" accessibilityLiveRegion="polite">
-              {state.errorMessage}
-            </Typography>
-          ) : null}
-          {state.successMessage ? (
-            <Typography variant="bodyMedium" color="primary" accessibilityLiveRegion="polite">
-              {state.successMessage}
-            </Typography>
-          ) : null}
-          <Button variant="filled" size="medium" fullWidth onPress={actions.add} disabled={state.saving}>
-            {state.saving ? "Salvando..." : "Adicionar Bloqueio"}
-          </Button>
-        </Card>
 
-        <View style={{ gap: spacing.md }}>
-          <Typography variant="titleSmall" weight="700" accessibilityRole="header">
-            Bloqueios Ativos
-          </Typography>
-          {state.status !== "content" ? (
-            <ScreenState
-              status={state.status}
-              loadingLabel="Carregando bloqueios"
-              errorMessage={state.errorMessage}
-              onRetry={actions.retry}
-              emptyTitle=""
-            />
-          ) : state.blocks.recurring.length === 0 && state.blocks.oneOff.length === 0 ? (
-            <Typography variant="bodyMedium" color="onSurfaceVariant">
-              Nenhum bloqueio ativo.
+          <Card variant="filled" style={{ gap: spacing.md }}>
+            <Typography variant="titleSmall" weight="700" accessibilityRole="header">
+              {recorrente ? "Adicionar Bloqueio Recorrente" : "Adicionar Bloqueio Pontual"}
             </Typography>
-          ) : (
-            <>
-              {state.blocks.recurring.map((b) => (
-                <Card key={b.key} variant="outlined">
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-                    <View style={{ flex: 1, gap: spacing.xs }}>
-                      <Typography variant="titleSmall" weight="700">
-                        {b.reason ?? "Bloqueio recorrente"}
-                      </Typography>
-                      <Typography variant="bodySmall" color="onSurfaceVariant">
-                        {rotuloDias(b.days)} • {b.startTime} - {b.endTime}
-                      </Typography>
+            {recorrente ? (
+              <View style={{ gap: spacing.xs }}>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+                  {ORDEM.map((d) => (
+                    <Chip
+                      key={d}
+                      variant="filter"
+                      label={CURTOS[d] ?? ""}
+                      selected={state.days.includes(d)}
+                      onPress={() => actions.toggleDay(d)}
+                    />
+                  ))}
+                </View>
+                {state.fieldErrors.days ? (
+                  <Typography variant="bodySmall" color="error">
+                    {state.fieldErrors.days}
+                  </Typography>
+                ) : null}
+              </View>
+            ) : (
+              <View style={{ gap: spacing.xs }}>
+                <WeekCalendar
+                  monthLabel={`${MESES[escolhida.getMonth()]} ${escolhida.getFullYear()}`}
+                  days={semana}
+                  canGoBack={domingo.getTime() > new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - hoje.getDay()).getTime()}
+                  onPrevious={() => mudarSemana(-7)}
+                  onNext={() => mudarSemana(7)}
+                  onSelect={actions.setDate}
+                />
+                {state.fieldErrors.date ? (
+                  <Typography variant="bodySmall" color="error">
+                    {state.fieldErrors.date}
+                  </Typography>
+                ) : null}
+              </View>
+            )}
+            <View style={{ flexDirection: "row", gap: spacing.md }}>
+              <View style={{ flex: 1 }}>
+                <TextField
+                  label="Horário Inicial"
+                  value={state.startTime}
+                  onChangeText={actions.setStartTime}
+                  keyboardType="number-pad"
+                  maxLength={5}
+                  errorText={state.fieldErrors.startTime}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <TextField
+                  label="Horário Final"
+                  value={state.endTime}
+                  onChangeText={actions.setEndTime}
+                  keyboardType="number-pad"
+                  maxLength={5}
+                  errorText={state.fieldErrors.endTime}
+                />
+              </View>
+            </View>
+            <TextField
+              label="Motivo (opcional)"
+              placeholder={recorrente ? "Ex: Almoço com a equipe" : "Ex: Exame médico"}
+              value={state.reason}
+              onChangeText={actions.setReason}
+              maxLength={255}
+            />
+            {state.errorMessage ? (
+              <Typography variant="bodyMedium" color="error" accessibilityLiveRegion="polite">
+                {state.errorMessage}
+              </Typography>
+            ) : null}
+            {state.successMessage ? (
+              <Typography variant="bodyMedium" color="primary" accessibilityLiveRegion="polite">
+                {state.successMessage}
+              </Typography>
+            ) : null}
+            <Button variant="filled" size="medium" fullWidth onPress={actions.add} disabled={state.saving}>
+              {state.saving ? "Salvando..." : "Adicionar Bloqueio"}
+            </Button>
+          </Card>
+
+          <View style={{ gap: spacing.md }}>
+            <Typography variant="titleSmall" weight="700" accessibilityRole="header">
+              Bloqueios Ativos
+            </Typography>
+            {state.status !== "content" ? (
+              <ScreenState
+                status={state.status}
+                loadingLabel="Carregando bloqueios"
+                errorMessage={state.errorMessage}
+                onRetry={actions.retry}
+                emptyTitle=""
+              />
+            ) : state.blocks.recurring.length === 0 && state.blocks.oneOff.length === 0 ? (
+              <Typography variant="bodyMedium" color="onSurfaceVariant">
+                Nenhum bloqueio ativo.
+              </Typography>
+            ) : (
+              <>
+                {state.blocks.recurring.map((b) => (
+                  <Card key={b.key} variant="outlined">
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+                      <View style={{ flex: 1, gap: spacing.xs }}>
+                        <Typography variant="titleSmall" weight="700">
+                          {b.reason ?? "Bloqueio recorrente"}
+                        </Typography>
+                        <Typography variant="bodySmall" color="onSurfaceVariant">
+                          {rotuloDias(b.days)} • {b.startTime} - {b.endTime}
+                        </Typography>
+                      </View>
+                      {confirmar(`r:${b.key}`, () => actions.removeRecurring(b), b.reason ?? "bloqueio recorrente")}
                     </View>
-                    {confirmar(`r:${b.key}`, () => actions.removeRecurring(b), b.reason ?? "bloqueio recorrente")}
-                  </View>
-                </Card>
-              ))}
-              {state.blocks.oneOff.map((u) => (
-                <Card key={u.id} variant="outlined">
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-                    <View style={{ flex: 1, gap: spacing.xs }}>
-                      <Typography variant="titleSmall" weight="700">
-                        {u.reason ?? "Bloqueio"} (Pontual)
-                      </Typography>
-                      <Typography variant="bodySmall" color="onSurfaceVariant">
-                        {formatDayLabel(u.startsAt)} • {formatTime(u.startsAt)} - {formatTime(u.endsAt)}
-                      </Typography>
+                  </Card>
+                ))}
+                {state.blocks.oneOff.map((u) => (
+                  <Card key={u.id} variant="outlined">
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+                      <View style={{ flex: 1, gap: spacing.xs }}>
+                        <Typography variant="titleSmall" weight="700">
+                          {u.reason ?? "Bloqueio"} (Pontual)
+                        </Typography>
+                        <Typography variant="bodySmall" color="onSurfaceVariant">
+                          {formatDayLabel(u.startsAt)} • {formatTime(u.startsAt)} - {formatTime(u.endsAt)}
+                        </Typography>
+                      </View>
+                      {confirmar(`p:${u.id}`, () => actions.removeOneOff(u.id), u.reason ?? "bloqueio pontual")}
                     </View>
-                    {confirmar(`p:${u.id}`, () => actions.removeOneOff(u.id), u.reason ?? "bloqueio pontual")}
-                  </View>
-                </Card>
-              ))}
-            </>
-          )}
-        </View>
-      </ScrollView>
+                  </Card>
+                ))}
+              </>
+            )}
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 };
