@@ -1,6 +1,7 @@
 // Topo do detalhe da barbearia: foto em largura total (cerca de 29% da altura da tela) com os
 // cantos inferiores arredondados, botão voltar redondo sobre a foto e, na base, um degradê
-// escuro com nome, nota (quando houver), endereço, horário de hoje, status e telefone.
+// escuro com nome, nota (quando houver), endereço, horário de hoje, status e telefone. Tocar no
+// endereço abre o app de mapas.
 
 import { Image } from "expo-image";
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
@@ -27,6 +28,8 @@ export type BarbershopHeroProps = {
     rating: number | null;
     reviewCount: number | null;
     onBack: () => void;
+    /** Toque no endereço: abre no app de mapas. */
+    onOpenMap: () => void;
 };
 
 export const BarbershopHero = ({
@@ -39,6 +42,7 @@ export const BarbershopHero = ({
     rating,
     reviewCount,
     onBack,
+    onOpenMap,
 }: BarbershopHeroProps) => {
     const { theme } = useDesignSystem();
     const { colors, spacing } = theme;
@@ -120,7 +124,29 @@ export const BarbershopHero = ({
                         </Typography>
                     </View>
                 ) : null}
-                {linha("location", address)}
+                {/* Sublinhado indica o link; o hitSlop leva o alvo de toque a 48 dp. */}
+                <Pressable
+                    onPress={onOpenMap}
+                    accessibilityRole="link"
+                    accessibilityLabel={`Endereço: ${address}`}
+                    accessibilityHint="Abre no app de mapas"
+                    hitSlop={spacing.md}
+                    style={({ pressed }) => ({
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: spacing.sm,
+                        opacity: pressed ? 1 - theme.state.pressed : 1,
+                    })}
+                >
+                    <Icon name="location" size={icone} color={branco} />
+                    <Typography
+                        variant="bodyMedium"
+                        numberOfLines={2}
+                        style={{ color: branco, flexShrink: 1, textDecorationLine: "underline" }}
+                    >
+                        {address}
+                    </Typography>
+                </Pressable>
                 {linha("clock", hoursLabel, <OpenBadge open={openNow} />)}
                 {phone ? linha("phone", phone) : null}
             </View>

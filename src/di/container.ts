@@ -22,6 +22,7 @@ import { HttpClient } from "@/infra/http/httpClient";
 import { ExpoImagePickerService } from "@/infra/services/expoImagePickerService";
 import { ExpoLocalNotificationService } from "@/infra/services/expoLocalNotificationService";
 import { HttpImageStorageService } from "@/infra/services/httpImageStorageService";
+import { LinkingMapsService } from "@/infra/services/linkingMapsService";
 import { MemoryAuthSessionService } from "@/infra/services/memoryAuthSessionService";
 import { SecureSessionStorageService } from "@/infra/services/secureSessionStorageService";
 import { DomainError } from "@/model/errors";
@@ -56,6 +57,7 @@ export const ownerUseCases = new OwnerUseCases(
   authSession,
 );
 export const imagePicker = new ExpoImagePickerService();
+export const mapsService = new LinkingMapsService();
 export const portfolioUseCases = new PortfolioUseCases(
   USE_MOCK ? new DemoPortfolioDataSource() : new HttpPortfolioDataSource(httpClient),
   new HttpImageStorageService(httpClient),
