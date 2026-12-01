@@ -84,3 +84,34 @@ Versões no formato `MAIOR.MENOR.CORREÇÃO`. Mudança grande = versão nova (ex
   - **Status:** oito, sempre com texto (Pendente, Aguardando cliente, Confirmado, Em andamento, Concluído, Não compareceu, Recusado, Cancelado), com o token novo `color.pending` (`amber-200` com `amber-900`, 9,1:1).
   - **Tamanhos:** `componentSizes.agenda` (ponto do dia, coluna da hora, trilho, alça e limites do sheet).
   - **Telas removidas:** "Remarcar horário" e "Agenda da barbearia" (substituídas pelos bottom sheets da aba Trabalho).
+
+## 0.5.0 · 30/11/26
+
+- Navegação e entrada no app no Material 3 Expressive; tema único claro.
+- **Responsáveis:** @jose2gabriel e assistente de IA
+- **Mudanças:**
+  - **Barra de navegação:** barra flexível do M3 com 64 dp. A aba ativa tem pílula preenchida em `color.primary` e ícone em `color.on-primary`, com indicador de 56 × 32 dp (40 dp de altura no layout horizontal, a partir de 600 dp). Os ícones vêm só do MaterialCommunityIcons, contornado quando inativo e preenchido quando ativo. Há tokens novos em `tabBar` (`tab-bar.md`).
+  - **Entrada (login):** só o nome do app, sem logo nem imagens de terceiros, sobre foto de fundo própria. Embaixo fica um painel claro que se recolhe e se expande com o botão "Entrar" ou arrastando a alça, com duas opções: Google e e-mail. Componente novo `welcome.md`; o Snackbar ganha `topOffset` para não ficar sob o painel.
+  - **Tema:** o modo escuro saiu do app, que passa a usar só o esquema claro (`userInterfaceStyle: "light"`).
+  - **Meus agendamentos:**
+    - No card, Cancelar fica contornado em `color.error` à esquerda e Reagendar preenchido à direita.
+    - A confirmação mostra Voltar contornado em `color.error` e "Sim, cancelar" preenchido em `color.error`.
+    - "Quer agendar outro?" leva ao Início.
+  - **Revisão do agendamento:** sai o botão "Alterar profissional ou horário".
+  - **Lembretes:** notificação nativa 1 hora antes de cada horário confirmado. A permissão é pedida ao abrir o app.
+
+## 0.5.1 · 01/12/26
+
+- Botões em pílula, cadastro completo no login com Google e ajustes finos de telas.
+- **Responsáveis:** @jose2gabriel e assistente de IA
+- **Mudanças:**
+  - **Botões em pílula:** o botão comum do M3 usa cantos totalmente arredondados (`radius.full`) em Criar conta, Nova barbearia e Complete seu cadastro.
+  - **Componente novo `AccountTypeOption`:** cartão de escolha do tipo de conta (Quero agendar / Tenho uma barbearia), com ícone, título, descrição e estado selecionado, que é compartilhado pelo cadastro e pela tela de completar cadastro.
+  - **Tela nova "Complete seu cadastro":**
+    - Aparece no primeiro login com Google e pede o tipo de conta e o celular.
+    - Também tem "Usar outra conta".
+    - Barbeiros continuam sendo adicionados pelo dono.
+  - **Meus agendamentos:** na confirmação de cancelamento, Voltar passa a contornado na cor padrão, sem vermelho. Só "Sim, cancelar" continua em `color.error`.
+  - **Perfil:** em "Sair da conta?", o Cancelar passa de botão de texto a contornado, ao lado de Sair preenchido em `color.error`.
+  - **Cabeçalho do Início:** sem os cantos inferiores arredondados, por decisão do produto (`cards-inicio.md`).
+  - **Portfólio:** a foto do portfólio e os trabalhos da equipe perdem o botão "Quero este corte".
