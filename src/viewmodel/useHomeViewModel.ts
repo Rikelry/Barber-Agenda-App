@@ -79,6 +79,11 @@ export function useHomeViewModel(
         router.replace("/login");
         return;
       }
+      // Saiu do app no meio do "Completar cadastro": volta para lá antes de usar o app.
+      if (auth.needsProfileCompletion()) {
+        router.replace("/completar-cadastro");
+        return;
+      }
       setUser(sessao.user);
       // Lembretes locais dos horários confirmados; falhar aqui não atrapalha o Início.
       notifications.syncAppointmentReminders().catch(() => undefined);

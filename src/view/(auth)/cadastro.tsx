@@ -1,13 +1,13 @@
 // Criar conta (canvas de telas): passo 1 escolhe como vai usar o app, passo 2 dados pessoais e,
 // para quem tem barbearia, passo 3 com os dados dela.
 
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { AccountTypeOption } from "@/view/components/accountTypeOption";
 import { BarbershopFields } from "@/view/components/barbershopFields";
 import { Button } from "@/view/components/button";
 import { FormScreen } from "@/view/components/formScreen";
-import { Icon } from "@/view/components/icon";
 import { PasswordField } from "@/view/components/passwordField";
 import { PhotoPicker } from "@/view/components/photoPicker";
 import { ScreenHeader } from "@/view/components/screenHeader";
@@ -15,12 +15,13 @@ import { StepProgress } from "@/view/components/stepProgress";
 import { TextField } from "@/view/components/textField";
 import { useDesignSystem } from "@/view/components/themeProvider";
 import { Typography } from "@/view/components/typography";
-import { componentSizes } from "@/view/theme";
 import { useCadastroViewModel, type CadastroTipoConta } from "@/viewmodel/useCadastroViewModel";
 
 const Cadastro = () => {
   const [state, actions] = useCadastroViewModel();
   const { theme } = useDesignSystem();
+  // Botão comum do Material 3: cantos totalmente arredondados (pílula).
+  const pilula = { borderRadius: theme.shapes.full };
   const { colors, spacing } = theme;
   const { form, fieldErrors } = state;
   const numero = state.step === "tipo" ? 1 : state.step === "dados" ? 2 : 3;
@@ -31,48 +32,15 @@ const Cadastro = () => {
     </Typography>
   ) : null;
 
-  const opcao = (tipo: CadastroTipoConta, icone: string, titulo: string, texto: string) => {
-    const ativa = state.accountType === tipo;
-    return (
-      <Pressable
-        onPress={() => actions.setAccountType(tipo)}
-        accessibilityRole="radio"
-        accessibilityLabel={`${titulo}. ${texto}`}
-        accessibilityState={{ checked: ativa }}
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: spacing.lg,
-          padding: spacing.lg,
-          borderRadius: theme.shapes.large,
-          borderWidth: ativa ? 2 : 1,
-          borderColor: ativa ? colors.primary : colors.outlineVariant,
-          backgroundColor: ativa ? colors.surfaceContainer : colors.surface,
-        }}
-      >
-        <View
-          style={{
-            width: componentSizes.avatar.medium,
-            height: componentSizes.avatar.medium,
-            borderRadius: theme.shapes.medium,
-            backgroundColor: colors.primaryContainer,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <Icon name={icone} color={colors.onPrimaryContainer} />
-        </View>
-        <View style={{ flex: 1, gap: spacing.xs / 2 }}>
-          <Typography variant="titleMedium" weight="700">
-            {titulo}
-          </Typography>
-          <Typography variant="bodyMedium" color="onSurfaceVariant">
-            {texto}
-          </Typography>
-        </View>
-      </Pressable>
-    );
-  };
+  const opcao = (tipo: CadastroTipoConta, icone: string, titulo: string, texto: string) => (
+    <AccountTypeOption
+      icon={icone}
+      title={titulo}
+      description={texto}
+      selected={state.accountType === tipo}
+      onPress={() => actions.setAccountType(tipo)}
+    />
+  );
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
@@ -82,7 +50,7 @@ const Cadastro = () => {
       {state.step === "tipo" && (
         <FormScreen
           footer={
-            <Button variant="filled" size="medium" fullWidth onPress={actions.next}>
+            <Button variant="filled" size="medium" fullWidth onPress={actions.next} style={pilula}>
               Continuar
             </Button>
           }
@@ -105,7 +73,7 @@ const Cadastro = () => {
           footer={
             <>
               {erro}
-              <Button variant="filled" size="medium" fullWidth onPress={actions.submit} disabled={state.loading}>
+              <Button variant="filled" size="medium" fullWidth onPress={actions.submit} disabled={state.loading} style={pilula}>
                 {state.loading ? "Criando conta..." : state.accountType === "dono" ? "Continuar" : "Criar conta"}
               </Button>
             </>
