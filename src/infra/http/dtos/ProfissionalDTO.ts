@@ -3,7 +3,8 @@ export interface CadastrarProfissionalDTO {
   name: string
   email: string
   phone: string
-  password: string
+  /** Só para quem ainda não tem conta; com conta, a senha dela não muda. */
+  password?: string
   specialty?: string
   avatarUrl?: string | null
   barbershopId: string
