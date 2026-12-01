@@ -1,2 +1,2 @@
 export { TabBar } from "@/view/components/tabBar/TabBar";
-export type { TabBarItem, TabBarProps } from "@/view/components/tabBar/TabBar.types";
+export type { TabBarIconName, TabBarItem, TabBarProps } from "@/view/components/tabBar/TabBar.types";

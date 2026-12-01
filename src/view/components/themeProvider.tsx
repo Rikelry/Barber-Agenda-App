@@ -3,14 +3,10 @@ import {
     useCallback,
     useContext,
     useMemo,
-    useState,
-    useSyncExternalStore,
     type PropsWithChildren,
 } from "react";
 
-import { useColorScheme } from "react-native";
-
-import { darkTheme, lightTheme } from "@/view/theme";
+import { lightTheme } from "@/view/theme";
 
 import type { DesignTheme, ThemeMode } from "@/view/theme";
 
@@ -24,59 +20,30 @@ export type DesignSystemContextValue = {
     toggleTheme: () => void;
 };
 
-const semAssinatura = () => () => {};
-
 const DesignSystemContext =
     createContext<DesignSystemContextValue | null>(null);
 
 export type DesignSystemProviderProps = PropsWithChildren<{
+    /** Mantido por compatibilidade; o modo escuro está desativado e o app usa sempre o tema claro. */
     mode?: ThemePreference;
 }>;
 
 export const DesignSystemProvider = ({
     children,
-    mode: initialPreference = "system",
 }: DesignSystemProviderProps) => {
-    const [preference, setPreference] = useState<ThemePreference>(initialPreference);
-    // Na web o HTML vem renderizado no servidor, que não sabe o tema do navegador. O primeiro
-    // desenho usa o tema claro, como o servidor, e só depois aplica o do sistema; sem isso o
-    // React mantém o fundo claro do servidor no modo escuro (erro de hidratação).
-    const hidratado = useSyncExternalStore(semAssinatura, () => true, () => false);
-    const esquemaDoSistema = useColorScheme();
-    const systemColorScheme = hidratado ? esquemaDoSistema : "light";
+    // Modo escuro desativado: o app usa sempre o tema claro.
+    const setPreference = useCallback((_preference: ThemePreference) => {}, []);
+    const toggleTheme = useCallback(() => {}, []);
 
-    const resolvedMode: ThemeMode =
-        preference === "system"
-            ? systemColorScheme === "dark"
-                ? "dark"
-                : "light"
-            : preference;
-
-    const theme = resolvedMode === "dark"
-        ? darkTheme
-        : lightTheme;
-
-    const toggleTheme = useCallback(() => {
-        setPreference((prev) => {
-            const currentEffective =
-                prev === "system"
-                    ? systemColorScheme === "dark"
-                        ? "dark"
-                        : "light"
-                    : prev;
-            return currentEffective === "dark" ? "light" : "dark";
-        });
-    }, [systemColorScheme]);
-
-    const value = useMemo(
+    const value = useMemo<DesignSystemContextValue>(
         () => ({
-            theme,
-            mode: resolvedMode,
-            preference,
+            theme: lightTheme,
+            mode: "light",
+            preference: "light",
             setPreference,
             toggleTheme,
         }),
-        [theme, resolvedMode, preference, toggleTheme],
+        [setPreference, toggleTheme],
     );
 
     return (
@@ -84,7 +51,7 @@ export const DesignSystemProvider = ({
             {children}
         </DesignSystemContext.Provider>
     );
-}
+};
 
 export function useDesignSystem() {
     const context = useContext(DesignSystemContext);

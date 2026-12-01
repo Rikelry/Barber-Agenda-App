@@ -1,0 +1,4 @@
+.vercel
+.env*
+server-dist
+node_modules

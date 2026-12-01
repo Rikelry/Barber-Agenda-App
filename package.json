@@ -5,6 +5,7 @@
   "dependencies": {
     "@expo/ui": "~58.0.22",
     "@react-native-google-signin/google-signin": "^17.0.0",
+    "@react-native-vector-icons/material-design-icons": "^14.0.0",
     "@supabase/supabase-js": "^2.110.0",
     "bcrypt": "^6.0.0",
     "cors": "^2.8.6",
@@ -17,6 +18,7 @@
     "expo-image": "~58.0.16",
     "expo-image-picker": "~58.0.10",
     "expo-linking": "~58.0.14",
+    "expo-notifications": "~58.1.10",
     "expo-router": "~58.0.25",
     "expo-secure-store": "~58.0.3",
     "expo-splash-screen": "~58.0.11",
@@ -66,6 +68,7 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "servidor": "ts-node-dev --respawn --transpile-only --project tsconfig.server.json src/infra/http/server.ts",
+    "build:web-api": "rm -rf web/server-dist && tsc --ignoreConfig --target ES2020 --module commonjs --rootDir src --outDir web/server-dist --strict --esModuleInterop --skipLibCheck --resolveJsonModule src/infra/http/app.ts",
     "lint": "expo lint",
     "arquitetura": "node scripts/check-arquitetura.mjs",
     "check": "node scripts/check-arquitetura.mjs && tsc --noEmit && expo lint",

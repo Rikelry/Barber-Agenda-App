@@ -9,7 +9,7 @@ import { IBusinessHoursRepository } from '../model/datasources/IBusinessHoursRep
 import { IVerificarBloqueioUseCase } from './IVerificarBloqueioUseCase'
 import { INotificationService } from '../model/services/INotificationService'
 import { AppError } from '../infra/errors/AppError'
-import { somarMinutos, dataNoPassado, diaDaSemana } from '../infra/utils/dateUtils'
+import { somarMinutos, dataNoPassado, diaDaSemana, instanteDaAgenda } from '../infra/utils/dateUtils'
 
 /**
  * RF006 — Agendamento de horário + RF007 — Validação de disponibilidade.
@@ -84,8 +84,8 @@ export class CriarAgendamentoUseCase implements ICriarAgendamentoUseCase {
     // 3. Indisponibilidade registrada do profissional (RF025)
     const estaIndisponivel = await this.verificarBloqueioUseCase.executar(
       dados.professionalId,
-      `${dados.date}T${dados.time}:00.000Z`,
-      `${dados.date}T${endTime}:00.000Z`
+      instanteDaAgenda(dados.date, dados.time),
+      instanteDaAgenda(dados.date, endTime)
     )
 
     if (estaIndisponivel) {

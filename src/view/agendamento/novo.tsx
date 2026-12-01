@@ -159,9 +159,6 @@ const NovoAgendamento = () => {
           <Button variant="filled" size="medium" fullWidth onPress={actions.confirm} disabled={state.saving}>
             {state.saving ? "Enviando..." : state.rescheduling ? "Confirmar novo horário" : "Solicitar horário"}
           </Button>
-          <Button variant="text" size="medium" fullWidth onPress={actions.editChoice}>
-            Alterar profissional ou horário
-          </Button>
         </View>
       </SafeAreaView>
     );
