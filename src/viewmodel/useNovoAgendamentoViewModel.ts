@@ -148,21 +148,25 @@ export function useNovoAgendamentoViewModel(
         const barbeariaId = atual?.barbershopId ?? params.barbershopId ?? "";
         const servicoId = atual?.serviceId ?? params.serviceId ?? "";
         const detalhe = await barbearias.getBarbershopDetail(barbeariaId);
+        // O barbeiro não aparece na própria lista: não dá para agendar com ele mesmo.
+        const profissionais = agendamentos.bookableProfessionals(detalhe.professionals);
+        if (!atual && profissionais.length === 0) {
+          throw new DomainError("Você é o único profissional desta barbearia e não pode agendar um horário com você mesmo.", "VALIDATION");
+        }
+        const pedido = params.professionalId && profissionais.some((p) => p.id === params.professionalId) ? params.professionalId : undefined;
         const servico = detalhe.services.find((s) => s.id === servicoId);
         if (!servico) throw new DomainError("Esse serviço não está mais disponível.", "NOT_FOUND");
         // Com um profissional só, ele já vem escolhido.
         const escolhido =
-          atual?.professionalId ??
-          params.professionalId ??
-          (detalhe.professionals.length === 1 ? (detalhe.professionals[0]?.id ?? null) : null);
-        return { atual, detalhe, servico, escolhido };
+          atual?.professionalId ?? pedido ?? (profissionais.length === 1 ? (profissionais[0]?.id ?? null) : null);
+        return { atual, detalhe, servico, escolhido, profissionais };
       })
       .then(
-        ({ atual, detalhe, servico, escolhido }) => {
+        ({ atual, detalhe, servico, escolhido, profissionais }) => {
           setRescheduling(atual);
           setBarbershop(detalhe.barbershop);
           setService(servico);
-          setProfessionals(detalhe.professionals);
+          setProfessionals(profissionais);
           setProfessionalId(escolhido);
           setErrorMessage(null);
           setStatus("content");

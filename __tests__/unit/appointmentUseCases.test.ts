@@ -3,6 +3,7 @@ import { describe, expect, it, jest } from "@jest/globals";
 import type { AppointmentData, IAppointmentDataSource } from "@/model/datasources/iAppointmentDataSource";
 import type { IBarbershopDataSource } from "@/model/datasources/iBarbershopDataSource";
 import { DomainError, ValidationError } from "@/model/errors";
+import type { IAuthSessionService } from "@/model/services/iAuthSessionService";
 import { AppointmentUseCases, toDateTime, toIsoDate } from "@/usecase/appointmentUseCases";
 
 const AGORA = new Date(2026, 10, 16, 10, 0);
@@ -104,5 +105,18 @@ describe("AppointmentUseCases", () => {
     const confirmado = { ...agendamento("b", inicio, "confirmed"), barbershopName: "Don Corleone" };
     await expect(casos.acceptProposal(confirmado)).rejects.toBeInstanceOf(DomainError);
     await expect(casos.rejectProposal(confirmado)).rejects.toBeInstanceOf(DomainError);
+  });
+
+  it("o barbeiro não pode agendar com ele mesmo: some da lista pelo e-mail da conta", () => {
+    const { agendamentos, barbearias } = montar([]);
+    const sessao = { getSession: () => ({ user: { email: "Ale@Barber.com" } }) } as unknown as IAuthSessionService;
+    const casos = new AppointmentUseCases(agendamentos, barbearias, sessao);
+    const lista = [
+      { id: "p1", barbershopId: "b1", name: "Alessandro", email: "ale@barber.com", phone: "", specialty: null, avatarUrl: null },
+      { id: "p2", barbershopId: "b1", name: "Lucas", email: "lucas@barber.com", phone: "", specialty: null, avatarUrl: null },
+    ];
+    expect(casos.bookableProfessionals(lista).map((p) => p.id)).toEqual(["p2"]);
+    // Sem sessão (ex.: cliente ainda carregando), não esconde ninguém.
+    expect(new AppointmentUseCases(agendamentos, barbearias).bookableProfessionals(lista)).toHaveLength(2);
   });
 });

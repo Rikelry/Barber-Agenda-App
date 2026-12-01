@@ -1,4 +1,5 @@
 import type { Appointment } from "@/model/entities/appointment";
+import type { Professional } from "@/model/entities/professional";
 
 export type MyAppointments = {
   /** Confirmados que ainda vão acontecer, do mais próximo ao mais distante. */
@@ -18,6 +19,8 @@ export type BookingForm = {
 };
 
 export interface IAppointmentUseCases {
+  /** Profissionais com quem quem está logado pode agendar: o barbeiro não marca horário com ele mesmo. */
+  bookableProfessionals(professionals: Professional[]): Professional[];
   listMyAppointments(now?: Date): Promise<MyAppointments>;
   getNextAppointment(now?: Date): Promise<Appointment | null>;
   /** Horários livres; no dia de hoje, só os que ainda não passaram. */
