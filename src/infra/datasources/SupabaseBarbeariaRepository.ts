@@ -39,6 +39,7 @@ export class SupabaseBarbeariaRepository implements IBarbeariaRepository {
       .from('barbershops')
       .select('*')
       .eq('owner_id', ownerId)
+      .is('deleted_at', null)
       .maybeSingle()
 
     if (error) throw new Error(`Erro ao buscar barbearia por ownerId: ${error.message}`)
@@ -50,6 +51,7 @@ export class SupabaseBarbeariaRepository implements IBarbeariaRepository {
       .from('barbershops')
       .select('id', { count: 'exact', head: true })
       .eq('owner_id', ownerId)
+      .is('deleted_at', null)
 
     if (error) throw new Error(`Erro ao checar barbearias do owner: ${error.message}`)
     return (count ?? 0) > 0
@@ -59,6 +61,7 @@ export class SupabaseBarbeariaRepository implements IBarbeariaRepository {
     const { data, error } = await supabase
       .from('barbershops')
       .select('*')
+      .is('deleted_at', null)
       .order('created_at', { ascending: false })
 
     if (error) throw new Error(`Erro ao listar barbearias: ${error.message}`)

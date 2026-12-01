@@ -45,4 +45,8 @@ export class ProfileUseCases implements IProfileUseCases {
     if (erroTelefone) throw new ValidationError<ProfileField>({ phone: erroTelefone });
     return this.dataSource.updateProfile({ name: name.trim(), phone: digits(phone) });
   }
+
+  deleteAccount(): Promise<void> {
+    return this.dataSource.deleteAccount();
+  }
 }

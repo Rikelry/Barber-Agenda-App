@@ -60,7 +60,7 @@ export class ReagendarAgendamentoUseCase implements IReagendarAgendamentoUseCase
 
     const profissional = await this.profissionalRepository.buscarPorIdGlobal(agendamento.professionalId)
 
-    if (!profissional) {
+    if (!profissional || profissional.deletedAt) {
       throw new AppError('Profissional não encontrado.', 404, 'PROFESSIONAL_NOT_FOUND')
     }
 

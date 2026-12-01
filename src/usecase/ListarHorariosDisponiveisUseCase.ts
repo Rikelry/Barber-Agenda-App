@@ -35,7 +35,7 @@ export class ListarHorariosDisponiveisUseCase implements IListarHorariosDisponiv
 
     const profissional = await this.profissionalRepository.buscarPorIdGlobal(professionalId)
 
-    if (!profissional || profissional.barbershopId !== barbershopId) {
+    if (!profissional || profissional.deletedAt || profissional.barbershopId !== barbershopId) {
       throw new AppError('Profissional não encontrado.', 404, 'PROFESSIONAL_NOT_FOUND')
     }
 
