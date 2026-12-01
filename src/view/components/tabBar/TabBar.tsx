@@ -1,22 +1,27 @@
-import { Pressable, View } from "react-native";
+import { Pressable, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { MaterialDesignIcons } from "@react-native-vector-icons/material-design-icons";
 
 import { useDesignSystem } from "@/view/components/themeProvider";
-import { Icon } from "@/view/components/icon";
 import { Typography } from "@/view/components/typography";
 import { componentSizes, withAlpha } from "@/view/theme";
 
 import type { TabBarProps } from "@/view/components/tabBar/TabBar.types";
 
 /**
- * tab-bar.md: até 5 seções, alvo de toque de 48 dp. Fundo bege com cantos superiores
- * arredondados e a aba ativa em marrom, marcada por um traço abaixo do rótulo (Home redesenhada).
+ * tab-bar.md, M3 Expressive (flexible navigation bar): barra plana de 64 dp em surfaceContainer.
+ * No celular, cada item tem o ícone dentro do indicador em pílula (56 × 32) e o rótulo embaixo;
+ * a partir de 600 dp de largura, ícone e rótulo ficam lado a lado dentro da pílula (40 de altura).
+ * Ícones do Material Design Icons (MaterialCommunityIcons): contornado quando inativo e preenchido,
+ * em onPrimary sobre a pílula primary, quando selecionado.
  */
-
 export const TabBar = ({ items, style }: TabBarProps) => {
     const { theme } = useDesignSystem();
     const { colors, spacing } = theme;
     const insets = useSafeAreaInsets();
+    const { width } = useWindowDimensions();
+    const tamanhos = componentSizes.tabBar;
+    const horizontal = width >= tamanhos.horizontalMinWidth;
 
     return (
         <View
@@ -24,19 +29,27 @@ export const TabBar = ({ items, style }: TabBarProps) => {
             style={[
                 {
                     flexDirection: "row",
-                    backgroundColor: colors.surfaceContainerHigh,
-                    borderTopLeftRadius: theme.shapes.extraLarge,
-                    borderTopRightRadius: theme.shapes.extraLarge,
-                    paddingTop: spacing.md,
-                    paddingBottom: Math.max(insets.bottom, spacing.md),
-                    ...theme.getElevationStyle("level1", colors.shadow),
+                    justifyContent: horizontal ? "center" : "space-between",
+                    gap: horizontal ? spacing.xxl : spacing.none,
+                    minHeight: tamanhos.height + insets.bottom,
+                    paddingHorizontal: spacing.sm,
+                    paddingBottom: insets.bottom,
+                    alignItems: "center",
+                    backgroundColor: colors.surfaceContainer,
                 },
                 style,
             ]}
         >
             {items.map((item) => {
                 const selected = Boolean(item.selected);
-                const color = selected ? colors.primary : colors.onSurfaceVariant;
+                // Selecionado: pílula preenchida em primary com o ícone claro (onPrimary).
+                const corIcone = selected ? colors.onPrimary : colors.onSurfaceVariant;
+                const corRotulo = selected ? (horizontal ? colors.onPrimary : colors.primary) : colors.onSurfaceVariant;
+                const rotulo = (
+                    <Typography variant="labelMedium" weight={selected ? "700" : "500"} numberOfLines={1} style={{ color: corRotulo }}>
+                        {item.label}
+                    </Typography>
+                );
                 return (
                     <Pressable
                         key={item.key}
@@ -45,31 +58,59 @@ export const TabBar = ({ items, style }: TabBarProps) => {
                         accessibilityState={{ selected, disabled: Boolean(item.disabled) }}
                         disabled={item.disabled}
                         onPress={item.onPress}
-                        android_ripple={{ color: withAlpha(colors.primary, theme.state.pressed), borderless: true }}
-                        style={({ pressed }) => ({
-                            flex: 1,
+                        style={{
+                            flex: horizontal ? undefined : 1,
                             minWidth: componentSizes.touchTarget,
-                            minHeight: componentSizes.touchTarget,
+                            minHeight: tamanhos.height,
                             alignItems: "center",
+                            justifyContent: "center",
                             gap: spacing.xs,
-                            opacity: item.disabled ? theme.state.disabledContent : pressed ? 1 - theme.state.pressed : 1,
-                        })}
+                            opacity: item.disabled ? theme.state.disabledContent : 1,
+                        }}
                     >
-                        <Icon name={item.icon} size={spacing.xxl} color={color} />
-                        <Typography variant="labelMedium" weight={selected ? "700" : "500"} style={{ color }}>
-                            {item.label}
-                        </Typography>
-                        <View
-                            style={{
-                                width: componentSizes.tabBar.indicatorWidth,
-                                height: componentSizes.tabs.indicator,
-                                borderRadius: theme.shapes.full,
-                                backgroundColor: selected ? colors.primary : "transparent",
-                            }}
-                        />
+                        {({ pressed }) => {
+                            // O indicador mostra o estado pressionado também nos itens inativos (camada de estado do M3).
+                            const fundo = selected
+                                ? colors.primary
+                                : pressed
+                                  ? withAlpha(colors.onSurfaceVariant, theme.state.pressed)
+                                  : "transparent";
+                            return horizontal ? (
+                                <View
+                                    style={{
+                                        flexDirection: "row",
+                                        alignItems: "center",
+                                        gap: spacing.sm,
+                                        height: tamanhos.horizontalIndicatorHeight,
+                                        paddingHorizontal: spacing.lg,
+                                        borderRadius: theme.shapes.full,
+                                        backgroundColor: fundo,
+                                    }}
+                                >
+                                    <MaterialDesignIcons name={selected ? item.activeIcon : item.icon} size={spacing.xxl} color={corIcone} accessible={false} />
+                                    {rotulo}
+                                </View>
+                            ) : (
+                                <>
+                                    <View
+                                        style={{
+                                            width: tamanhos.indicatorWidth,
+                                            height: tamanhos.indicatorHeight,
+                                            alignItems: "center",
+                                            justifyContent: "center",
+                                            borderRadius: theme.shapes.full,
+                                            backgroundColor: fundo,
+                                        }}
+                                    >
+                                        <MaterialDesignIcons name={selected ? item.activeIcon : item.icon} size={spacing.xxl} color={corIcone} accessible={false} />
+                                    </View>
+                                    {rotulo}
+                                </>
+                            );
+                        }}
                     </Pressable>
                 );
             })}
         </View>
     );
-}
+};

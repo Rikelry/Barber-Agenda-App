@@ -1,5 +1,6 @@
 // Meus agendamentos (padrão 7 de 05-padroes.md): abas Próximos e Histórico; nos próximos,
-// Reagendar e Cancelar (com confirmação no próprio card). Quando o barbeiro sugere outro
+// Cancelar (contornado em vermelho) e Reagendar (preenchido). Cancelar pede confirmação no
+// próprio card, com Voltar contornado e "Sim, cancelar" preenchido, ambos em vermelho. Quando o barbeiro sugere outro
 // horário, o card mostra a sugestão com Aceitar e Recusar.
 
 import { FlatList, View } from "react-native";
@@ -140,9 +141,6 @@ const Agendamentos = () => {
 
               {proximos && !confirmando && item.status !== "awaiting_client" && item.status !== "in_progress" && (
                 <View style={{ flexDirection: "row", gap: spacing.sm }}>
-                  <Button variant="outlined" size="small" style={{ flex: 1 }} onPress={() => actions.reschedule(item)}>
-                    Reagendar
-                  </Button>
                   <Button
                     variant="outlined"
                     size="small"
@@ -154,6 +152,9 @@ const Agendamentos = () => {
                       Cancelar
                     </Typography>
                   </Button>
+                  <Button variant="filled" size="small" style={{ flex: 1 }} onPress={() => actions.reschedule(item)}>
+                    Reagendar
+                  </Button>
                 </View>
               )}
 
@@ -163,8 +164,10 @@ const Agendamentos = () => {
                     Cancelar este agendamento?
                   </Typography>
                   <View style={{ flexDirection: "row", gap: spacing.sm }}>
-                    <Button variant="text" size="small" style={{ flex: 1 }} onPress={actions.dismissCancel}>
-                      Voltar
+                    <Button variant="outlined" size="small" style={{ flex: 1, borderColor: colors.error }} onPress={actions.dismissCancel}>
+                      <Typography variant="labelLarge" color="error">
+                        Voltar
+                      </Typography>
                     </Button>
                     <Button
                       variant="filled"

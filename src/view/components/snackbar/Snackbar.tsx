@@ -18,9 +18,11 @@ export type SnackbarProps = {
     onDismiss: () => void;
     /** Distância da base da tela (ex.: a altura da barra de abas). */
     bottomOffset?: number;
+    /** Com valor, aparece no topo a essa distância (ex.: telas com um sheet fixo embaixo). */
+    topOffset?: number;
 };
 
-export const Snackbar = ({ message, onDismiss, bottomOffset = 0 }: SnackbarProps) => {
+export const Snackbar = ({ message, onDismiss, bottomOffset = 0, topOffset }: SnackbarProps) => {
     const { theme } = useDesignSystem();
     const { colors, spacing } = theme;
 
@@ -38,7 +40,7 @@ export const Snackbar = ({ message, onDismiss, bottomOffset = 0 }: SnackbarProps
                 position: "absolute",
                 left: spacing.lg,
                 right: spacing.lg,
-                bottom: bottomOffset + spacing.sm,
+                ...(topOffset === undefined ? { bottom: bottomOffset + spacing.sm } : { top: topOffset + spacing.sm }),
             }}
         >
             <View

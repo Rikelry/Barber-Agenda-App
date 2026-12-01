@@ -20,6 +20,7 @@ import { HttpBarbershopDataSource } from "@/infra/datasources/httpBarbershopData
 import { HttpPortfolioDataSource } from "@/infra/datasources/httpPortfolioDataSource";
 import { HttpClient } from "@/infra/http/httpClient";
 import { ExpoImagePickerService } from "@/infra/services/expoImagePickerService";
+import { ExpoLocalNotificationService } from "@/infra/services/expoLocalNotificationService";
 import { HttpImageStorageService } from "@/infra/services/httpImageStorageService";
 import { MemoryAuthSessionService } from "@/infra/services/memoryAuthSessionService";
 import { SecureSessionStorageService } from "@/infra/services/secureSessionStorageService";
@@ -30,6 +31,7 @@ import { AppointmentUseCases } from "@/usecase/appointmentUseCases";
 import { AuthUseCases } from "@/usecase/authUseCases";
 import { BarbershopUseCases } from "@/usecase/barbershopUseCases";
 import { HomeUseCases } from "@/usecase/homeUseCases";
+import { NotificationUseCases } from "@/usecase/notificationUseCases";
 import { OwnerUseCases } from "@/usecase/ownerUseCases";
 import { PortfolioUseCases } from "@/usecase/portfolioUseCases";
 import { ProfessionalUseCases } from "@/usecase/professionalUseCases";
@@ -68,8 +70,12 @@ export const agendaUseCases = new AgendaUseCases(
   barbershopDataSource,
   professionalDataSource,
 );
-export const appointmentUseCases = new AppointmentUseCases(
-  USE_MOCK ? new DemoAppointmentDataSource() : new HttpAppointmentDataSource(httpClient),
+const appointmentDataSource = USE_MOCK ? new DemoAppointmentDataSource() : new HttpAppointmentDataSource(httpClient);
+export const appointmentUseCases = new AppointmentUseCases(appointmentDataSource, barbershopDataSource);
+/** Lembretes locais dos horários (expo-notifications, sem servidor de push). */
+export const notificationUseCases = new NotificationUseCases(
+  new ExpoLocalNotificationService(),
+  appointmentDataSource,
   barbershopDataSource,
 );
 // O login com Google é um módulo nativo: no Expo Go (ou num build que não o inclua) o

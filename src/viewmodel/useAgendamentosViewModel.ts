@@ -1,10 +1,11 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 
-import { appointmentUseCases } from "@/di/container";
+import { appointmentUseCases, notificationUseCases } from "@/di/container";
 import type { Appointment } from "@/model/entities/appointment";
 import { DomainError } from "@/model/errors";
 import type { IAppointmentUseCases, MyAppointments } from "@/usecase/iAppointmentUseCases";
+import type { INotificationUseCases } from "@/usecase/iNotificationUseCases";
 
 export type AgendamentosStatus = "loading" | "error" | "content";
 export type AgendamentosAba = "proximos" | "historico";
@@ -41,6 +42,7 @@ const mensagem = (erro: unknown) =>
 
 export function useAgendamentosViewModel(
   useCases: IAppointmentUseCases = appointmentUseCases,
+  notifications: INotificationUseCases = notificationUseCases,
 ): [AgendamentosState, AgendamentosActions] {
   const [status, setStatus] = useState<AgendamentosStatus>("loading");
   const [tab, setTab] = useState<AgendamentosAba>("proximos");
@@ -56,13 +58,15 @@ export function useAgendamentosViewModel(
         setAppointments(lista);
         setErrorMessage(null);
         setStatus("content");
+        // Mantém os lembretes locais em dia com o que acabou de carregar (aceitou, remarcou, cancelou).
+        notifications.syncAppointmentReminders().catch(() => undefined);
       },
       (erro: unknown) => {
         setErrorMessage(mensagem(erro));
         setStatus("error");
       },
     );
-  }, [useCases]);
+  }, [useCases, notifications]);
 
   // Recarrega sempre que a tela volta a aparecer (ex.: depois de agendar ou reagendar).
   useFocusEffect(
@@ -111,7 +115,8 @@ export function useAgendamentosViewModel(
       },
       dismissCancel: () => setConfirmingCancelId(null),
       confirmCancel,
-      findBarbershop: () => router.dismissTo("/"),
+      // Agendas é uma aba: navigate troca para a aba Início (dismissTo não fazia nada aqui).
+      findBarbershop: () => router.navigate("/"),
       acceptProposal: (a) => {
         if (!answeringId) responder(a, useCases.acceptProposal(a));
       },

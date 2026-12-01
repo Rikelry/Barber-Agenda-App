@@ -7,7 +7,7 @@ import { IBusinessHoursRepository } from '../model/datasources/IBusinessHoursRep
 import { IIndisponibilidadeRepository } from '../model/datasources/IIndisponibilidadeRepository'
 import { IIndisponibilidadeRecorrenteRepository } from '../model/datasources/IIndisponibilidadeRecorrenteRepository'
 import { AppError } from '../infra/errors/AppError'
-import { dataNoPassado, diaDaSemana, hhmmParaMinutos, minutosParaHHmm } from '../infra/utils/dateUtils'
+import { agoraNaAgenda, dataNoPassado, diaDaSemana, hhmmParaMinutos, instanteDaAgenda, minutosParaHHmm } from '../infra/utils/dateUtils'
 
 /**
  * RF022 — Cálculo de horários livres.
@@ -61,8 +61,9 @@ export class ListarHorariosDisponiveisUseCase implements IListarHorariosDisponiv
     const todasRecorrentes = await this.indisponibilidadeRecorrenteRepository.listarPorProfissional(professionalId)
     const indisponibilidadesRecorrentesDoDia = todasRecorrentes.filter((i) => i.dayOfWeek === diaDaSemana(date))
 
-    const hoje = !dataNoPassado(date) && date === new Date().toISOString().slice(0, 10)
-    const agoraMin = new Date().getUTCHours() * 60 + new Date().getUTCMinutes()
+    const agora = agoraNaAgenda()
+    const hoje = date === agora.date
+    const agoraMin = agora.minutos
 
     const slots: string[] = []
 
@@ -78,8 +79,8 @@ export class ListarHorariosDisponiveisUseCase implements IListarHorariosDisponiv
       )
       if (conflitaAgendamento) continue
 
-      const inicioISO = `${date}T${inicioStr}:00.000Z`
-      const fimISO = `${date}T${fimStr}:00.000Z`
+      const inicioISO = instanteDaAgenda(date, inicioStr)
+      const fimISO = instanteDaAgenda(date, fimStr)
       const conflitaIndisponibilidade = indisponibilidades.some(
         (i) => new Date(i.startsAt) < new Date(fimISO) && new Date(i.endsAt) > new Date(inicioISO)
       )

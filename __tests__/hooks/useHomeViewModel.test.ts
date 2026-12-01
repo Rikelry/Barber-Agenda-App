@@ -21,6 +21,7 @@ jest.mock("expo-router", () => ({
   useFocusEffect: (efeito: () => void) => require("react").useEffect(efeito, [efeito]),
 }));
 jest.mock("@/di/container", () => ({
+  notificationUseCases: { requestPermission: async () => true, syncAppointmentReminders: async () => undefined, clearReminders: async () => undefined },
   homeUseCases: {},
   authUseCases: {},
   appointmentUseCases: {},

@@ -14,7 +14,9 @@ jest.mock("expo-router", () => ({
   router: { navigate: jest.fn(), replace: (...a: unknown[]) => mockReplace(...a), push: (...a: unknown[]) => mockPush(...a) },
   useFocusEffect: (efeito: () => void) => require("react").useEffect(efeito, [efeito]),
 }));
-jest.mock("@/di/container", () => ({ profileUseCases: {}, authUseCases: { getSession: () => null }, ownerUseCases: {} }));
+jest.mock("@/di/container", () => ({ profileUseCases: {}, authUseCases: { getSession: () => null }, ownerUseCases: {},
+  notificationUseCases: { requestPermission: async () => true, syncAppointmentReminders: async () => undefined, clearReminders: async () => undefined },
+}));
 
 const USUARIO: User = {
   id: "u1",

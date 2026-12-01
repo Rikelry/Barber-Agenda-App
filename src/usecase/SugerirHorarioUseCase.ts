@@ -1,6 +1,7 @@
 // @servidor — servidor Express. Não é código do MVVM do app e não está sujeito às suas regras.
 import { IAgendamentoRepository } from '../model/datasources/IAgendamentoRepository'
 import { AppError } from '../infra/errors/AppError'
+import { instanteDaAgenda } from '../infra/utils/dateUtils'
 import { IProfissionalRepository } from '../model/datasources/IProfissionalRepository'
 import { IBarbeariaRepository } from '../model/datasources/IBarbeariaRepository'
 import { IServicoRepository } from '../model/datasources/IServicoRepository'
@@ -70,8 +71,8 @@ export class SugerirHorarioUseCase implements ISugerirHorarioUseCase {
     if (
       await this.verificarBloqueioUseCase.executar(
         agendamento.professionalId,
-        `${date}T${time}:00.000Z`,
-        `${date}T${endTime}:00.000Z`
+        instanteDaAgenda(date, time),
+        instanteDaAgenda(date, endTime)
       )
     ) {
       throw new AppError('Profissional indisponível neste período.', 409, 'PROFESSIONAL_UNAVAILABLE')
