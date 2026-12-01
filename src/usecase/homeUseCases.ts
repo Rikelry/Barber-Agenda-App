@@ -44,41 +44,30 @@ export class HomeUseCases implements IHomeUseCases {
   constructor(private readonly dataSource: IBarbershopDataSource) {}
 
   async getHighlights(now: Date = new Date()): Promise<BarbershopHighlight[]> {
-    const barbershops = await this.dataSource.listBarbershops();
-    const highlights = await Promise.all(
-      barbershops.map(async (b): Promise<BarbershopHighlight> => {
-        // Sem serviços ou horários a barbearia ainda aparece, só sem categoria ou status.
-        const [services, hours] = await Promise.all([
-          this.dataSource.listServices(b.id).catch(() => []),
-          this.dataSource.listBusinessHours(b.id).catch(() => []),
-        ]);
-        const categorias = new Set(services.flatMap(categoriesOf));
-        return {
-          id: b.id,
-          name: b.name,
-          location: b.address,
-          rating: null,
-          reviewCount: null,
-          distanceKm: null,
-          imageUrl: b.avatarUrl,
-          categories: ORDEM_CATEGORIAS.filter((c) => categorias.has(c)),
-          isOpen: isOpenAt(hours, now),
-        };
-      }),
-    );
+    // Uma chamada só: as barbearias já vêm com serviços e horários.
+    const resumos = await this.dataSource.listBarbershopSummaries();
+    const highlights = resumos.map(({ barbershop: b, services, hours }): BarbershopHighlight => {
+      // Sem serviços ou horários a barbearia ainda aparece, só sem categoria ou status.
+      const categorias = new Set(services.flatMap(categoriesOf));
+      return {
+        id: b.id,
+        name: b.name,
+        location: b.address,
+        rating: null,
+        reviewCount: null,
+        distanceKm: null,
+        imageUrl: b.avatarUrl,
+        categories: ORDEM_CATEGORIAS.filter((c) => categorias.has(c)),
+        isOpen: isOpenAt(hours, now),
+      };
+    });
     return highlights.sort(
       (a, b) =>
-        Number(b.isOpen === true) - Number(a.isOpen === true) ||
-        (b.rating ?? 0) - (a.rating ?? 0) ||
-        a.name.localeCompare(b.name, "pt-BR"),
+        Number(b.isOpen === true) - Number(a.isOpen === true) || (b.rating ?? 0) - (a.rating ?? 0) || a.name.localeCompare(b.name, "pt-BR"),
     );
   }
 
-  filterHighlights(
-    highlights: BarbershopHighlight[],
-    category: ServiceCategory | null,
-    search: string = "",
-  ): BarbershopHighlight[] {
+  filterHighlights(highlights: BarbershopHighlight[], category: ServiceCategory | null, search: string = ""): BarbershopHighlight[] {
     const termo = normalizar(search).replace(/\s+/g, " ").trim();
     return highlights.filter(
       (h) =>

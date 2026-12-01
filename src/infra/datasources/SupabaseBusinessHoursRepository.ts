@@ -41,6 +41,18 @@ export class SupabaseBusinessHoursRepository implements IBusinessHoursRepository
     return (data ?? []).map(mapRowParaBusinessHours)
   }
 
+  async listarPorBarbeariaIds(barbershopIds: string[]): Promise<BusinessHours[]> {
+    if (barbershopIds.length === 0) return []
+    const { data, error } = await supabase
+      .from('business_hours')
+      .select('*')
+      .in('barbershop_id', barbershopIds)
+      .order('day_of_week', { ascending: true })
+
+    if (error) throw new Error(`Erro ao listar horários das barbearias: ${error.message}`)
+    return (data ?? []).map(mapRowParaBusinessHours)
+  }
+
   async atualizar(id: string, data: Partial<Omit<BusinessHours, 'id' | 'barbershopId'>>): Promise<BusinessHours> {
     const payload: Record<string, any> = {}
     if (data.dayOfWeek !== undefined) payload.day_of_week = data.dayOfWeek
