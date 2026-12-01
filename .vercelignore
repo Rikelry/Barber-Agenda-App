@@ -1,0 +1,16 @@
+# Só o servidor sobe para a Vercel: segredos ficam nas variáveis do projeto, nunca em arquivo.
+.env
+.env.*
+!.env.example
+.expo
+.claude
+android
+ios
+web
+example
+architecture-checker
+screenshots
+design-system
+docs
+__tests__
+coverage

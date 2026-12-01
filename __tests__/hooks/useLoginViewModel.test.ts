@@ -12,8 +12,13 @@ let mockParams: Record<string, string> = {};
 jest.mock("expo-router", () => ({
   router: { push: (...a: unknown[]) => mockPush(...a), replace: (...a: unknown[]) => mockReplace(...a) },
   useLocalSearchParams: () => mockParams,
+  useFocusEffect: (efeito: () => void) => require("react").useEffect(efeito, [efeito]),
 }));
-jest.mock("@/di/container", () => ({ authUseCases: {} }));
+const mockPedirPermissao = jest.fn(async () => true);
+jest.mock("@/di/container", () => ({
+  authUseCases: {},
+  notificationUseCases: { requestPermission: () => mockPedirPermissao(), syncAppointmentReminders: async () => undefined, clearReminders: async () => undefined },
+}));
 
 beforeEach(() => {
   mockPush.mockClear();
@@ -59,5 +64,29 @@ describe("useLoginViewModel", () => {
     await agir(() => result.current[1].loginWithGoogle());
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/"));
     expect(auth.loginWithGoogle).toHaveBeenCalledTimes(2);
+  });
+
+  it("o sheet começa recolhido, expande, abre o e-mail, volta limpando os erros e recolhe", async () => {
+    const auth = authFalso();
+    auth.login.mockRejectedValueOnce(new ValidationError({ email: "Informe um e-mail válido." }));
+    const { result } = await renderHook(() => useLoginViewModel(auth));
+    expect(result.current[0].mode).toBe("recolhido");
+    await agir(() => result.current[1].expand());
+    expect(result.current[0].mode).toBe("inicio");
+    await agir(() => result.current[1].openEmail());
+    expect(result.current[0].mode).toBe("email");
+    await agir(() => result.current[1].submit());
+    await waitFor(() => expect(Object.keys(result.current[0].fieldErrors).length).toBeGreaterThan(0));
+    await agir(() => result.current[1].back());
+    expect(result.current[0].mode).toBe("inicio");
+    expect(result.current[0].fieldErrors).toEqual({});
+    await agir(() => result.current[1].collapse());
+    expect(result.current[0].mode).toBe("recolhido");
+  });
+
+  it("ao abrir a tela de entrada pede a permissão de notificação", async () => {
+    mockPedirPermissao.mockClear();
+    await renderHook(() => useLoginViewModel(authFalso()));
+    expect(mockPedirPermissao).toHaveBeenCalledTimes(1);
   });
 });

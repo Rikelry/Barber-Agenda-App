@@ -1,12 +1,13 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 
-import { authUseCases, ownerUseCases, profileUseCases } from "@/di/container";
+import { authUseCases, notificationUseCases, ownerUseCases, profileUseCases } from "@/di/container";
 import type { Barbershop } from "@/model/entities/barbershop";
 import type { UserRole } from "@/model/entities/session";
 import type { User } from "@/model/entities/user";
 import { DomainError, ValidationError } from "@/model/errors";
 import type { IAuthUseCases } from "@/usecase/iAuthUseCases";
+import type { INotificationUseCases } from "@/usecase/iNotificationUseCases";
 import type { IOwnerUseCases } from "@/usecase/iOwnerUseCases";
 import type { IProfileUseCases, ProfileField, ProfileForm } from "@/usecase/iProfileUseCases";
 
@@ -78,6 +79,7 @@ export function usePerfilViewModel(
   useCases: IProfileUseCases = profileUseCases,
   auth: IAuthUseCases = authUseCases,
   owner: IOwnerUseCases = ownerUseCases,
+  notifications: INotificationUseCases = notificationUseCases,
 ): [PerfilState, PerfilActions] {
   const [roles, setRoles] = useState<UserRole[]>(() => [...(auth.getSession()?.roles ?? [])]);
   const isOwner = roles.includes("owner");
@@ -199,6 +201,8 @@ export function usePerfilViewModel(
       dismissLogout: () => setConfirmingLogout(false),
       goBack: () => (router.canGoBack() ? router.back() : router.replace("/perfil")),
       logout: () => {
+        // Os lembretes são da conta que saiu: não devem tocar para a próxima pessoa.
+        notifications.clearReminders();
         auth.logout();
         router.replace("/login");
       },

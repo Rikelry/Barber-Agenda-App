@@ -1,115 +1,165 @@
-// Login (padrão 1 de 05-padroes.md): marca, e-mail, senha com mostrar/esconder, link para
-// recuperar a senha, botão Entrar e link para criar conta.
+// Entrada do app (welcome.md): foto de fundo com o nome e a frase de boas-vindas e um sheet
+// retrátil animado no tema claro. Recolhido, mostra só "Entrar"; expandido, exatamente duas opções:
+// Continuar com Google e Entrar com e-mail. O e-mail abre, no mesmo sheet, o formulário com
+// e-mail, senha (mostrar/esconder), Esqueci minha senha, Entrar e Criar conta. Erros gerais
+// aparecem num Snackbar no topo; os de campo, embaixo de cada campo.
 
 import { Image } from "expo-image";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Pressable, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/view/components/button";
+import { Icon } from "@/view/components/icon";
+import { IconButton } from "@/view/components/iconButton";
 import { PasswordField } from "@/view/components/passwordField";
+import { Snackbar } from "@/view/components/snackbar";
 import { TextField } from "@/view/components/textField";
 import { useDesignSystem } from "@/view/components/themeProvider";
 import { Typography } from "@/view/components/typography";
+import { WelcomeLayout } from "@/view/components/welcome";
 import { componentSizes } from "@/view/theme";
 import { useLoginViewModel } from "@/viewmodel/useLoginViewModel";
 
-const LOGO = require("@/assets/images/logo.svg");
+const GOOGLE = require("@/assets/images/login/google-g.svg");
 
 const Login = () => {
   const [state, actions] = useLoginViewModel();
   const { theme } = useDesignSystem();
-  const { colors, spacing } = theme;
+  const { spacing } = theme;
+  // Botões comuns do Material 3: cantos totalmente arredondados (pílula).
+  const pilula = { borderRadius: theme.shapes.full };
+  const insets = useSafeAreaInsets();
+  const ocupado = state.loading || state.googleLoading;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView
-          contentContainerStyle={{ flexGrow: 1, padding: spacing.lg, paddingTop: spacing.huge, gap: spacing.md }}
-          keyboardShouldPersistTaps="handled"
-        >
-          <View style={{ alignItems: "center", gap: spacing.md, paddingTop: spacing.xxxl, paddingBottom: spacing.lg }}>
-            <Image
-              source={LOGO}
-              contentFit="contain"
-              accessibilityRole="image"
-              accessibilityLabel="Logo do Barber Agenda"
-              style={{ width: componentSizes.brandMark.size, height: componentSizes.brandMark.size }}
-            />
-            <Typography variant="headlineLarge" weight="700" accessibilityRole="header">
-              Barber Agenda
-            </Typography>
-            <Typography variant="bodyLarge" color="onSurfaceVariant">
-              Seu horário na barbearia, sem fila.
-            </Typography>
-          </View>
-
-          <TextField
-            label="E-mail"
-            value={state.form.email}
-            onChangeText={(t) => actions.setField("email", t)}
-            errorText={state.fieldErrors.email}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoComplete="email"
-            textContentType="emailAddress"
-          />
-          <PasswordField
-            label="Senha"
-            value={state.form.password}
-            onChangeText={(t) => actions.setField("password", t)}
-            errorText={state.fieldErrors.password}
-            autoComplete="current-password"
-            textContentType="password"
-            onSubmitEditing={actions.submit}
-          />
-
-          <View style={{ alignItems: "flex-end" }}>
-            <Button variant="text" size="xs" onPress={actions.goRecoverPassword}>
-              Esqueceu a senha?
-            </Button>
-          </View>
-
-          {state.errorMessage ? (
-            <Typography variant="bodyMedium" color="error" accessibilityLiveRegion="polite">
-              {state.errorMessage}
-            </Typography>
-          ) : null}
-
-          <Button variant="filled" size="medium" fullWidth onPress={actions.submit} disabled={state.loading}>
-            {state.loading ? "Entrando..." : "Entrar"}
-          </Button>
-
+    <View style={{ flex: 1 }}>
+      <WelcomeLayout
+        sheetKey={state.mode}
+        compact={state.mode === "email"}
+        collapsed={state.mode === "recolhido"}
+        onExpand={actions.expand}
+        onCollapse={actions.collapse}
+      >
+        {state.mode === "recolhido" ? (
           <Button
-            variant="outlined"
+            variant="filled"
             size="medium"
             fullWidth
-            onPress={actions.loginWithGoogle}
-            disabled={state.loading || state.googleLoading}
-            accessibilityHint="Entra com a sua conta do Google"
+            onPress={actions.expand}
+            accessibilityHint="Mostra as opções de entrar"
+            style={pilula}
           >
-            {state.googleLoading ? "Conectando..." : "Entrar com Google"}
+            Entrar
           </Button>
-
-          <View style={{ flex: 1 }} />
-
-          <View style={{ flexDirection: "row", justifyContent: "center", alignItems: "center", gap: spacing.xs }}>
-            <Typography variant="bodyMedium" color="onSurfaceVariant">
-              Não tem conta?
-            </Typography>
-            <Pressable
-              onPress={actions.goRegister}
-              accessibilityRole="link"
-              accessibilityLabel="Criar conta"
-              style={{ minHeight: componentSizes.touchTarget, justifyContent: "center" }}
-            >
-              <Typography variant="labelLarge" color="primary">
-                Criar conta
+        ) : state.mode === "inicio" ? (
+          <>
+            <View style={{ gap: spacing.xs }}>
+              <Typography variant="headlineSmall" weight="700" accessibilityRole="header">
+                Bem-vindo ao Barber Agenda
               </Typography>
-            </Pressable>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+              <Typography variant="bodyMedium" color="onSurfaceVariant">
+                Entre para acessar sua agenda e seus atendimentos.
+              </Typography>
+            </View>
+            <View style={{ gap: spacing.md }}>
+              <Button
+                variant="outlined"
+                size="medium"
+                fullWidth
+                onPress={actions.loginWithGoogle}
+                disabled={ocupado}
+                accessibilityHint="Entra com a sua conta do Google"
+                style={pilula}
+                leadingIcon={
+                  <Image
+                    source={GOOGLE}
+                    contentFit="contain"
+                    accessible={false}
+                    style={{ width: componentSizes.welcome.googleIcon, height: componentSizes.welcome.googleIcon }}
+                  />
+                }
+              >
+                {state.googleLoading ? "Conectando..." : "Continuar com Google"}
+              </Button>
+              <Button
+                variant="filled"
+                size="medium"
+                fullWidth
+                onPress={actions.openEmail}
+                disabled={ocupado}
+                style={pilula}
+                leadingIcon={(cor) => <Icon name="mail" size={spacing.xxl} color={cor} />}
+              >
+                Entrar com e-mail
+              </Button>
+            </View>
+          </>
+        ) : (
+          <>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, marginLeft: -spacing.md }}>
+              <IconButton
+                accessibilityLabel="Voltar para as opções de entrada"
+                onPress={actions.back}
+                disabled={state.loading}
+                icon={(cor) => <Icon name="back" color={cor} />}
+              />
+              <Typography variant="titleLarge" weight="700" accessibilityRole="header">
+                Entrar com e-mail
+              </Typography>
+            </View>
+            <TextField
+              floatingLabel
+              label="E-mail"
+              value={state.form.email}
+              onChangeText={(t) => actions.setField("email", t)}
+              errorText={state.fieldErrors.email}
+              editable={!state.loading}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoComplete="email"
+              textContentType="emailAddress"
+              returnKeyType="next"
+            />
+            <PasswordField
+              floatingLabel
+              label="Senha"
+              value={state.form.password}
+              onChangeText={(t) => actions.setField("password", t)}
+              errorText={state.fieldErrors.password}
+              editable={!state.loading}
+              autoComplete="current-password"
+              textContentType="password"
+              returnKeyType="go"
+              onSubmitEditing={actions.submit}
+            />
+            <View style={{ alignItems: "flex-end", marginTop: -spacing.sm }}>
+              <Button variant="text" size="small" onPress={actions.goRecoverPassword} disabled={state.loading}>
+                Esqueci minha senha
+              </Button>
+            </View>
+            <Button variant="filled" size="medium" fullWidth onPress={actions.submit} disabled={state.loading} style={pilula}>
+              {state.loading ? "Entrando..." : "Entrar"}
+            </Button>
+            <View style={{ flexDirection: "row", justifyContent: "center", alignItems: "center", gap: spacing.xs }}>
+              <Typography variant="bodyMedium" color="onSurfaceVariant">
+                Não tem conta?
+              </Typography>
+              <Pressable
+                onPress={actions.goRegister}
+                accessibilityRole="link"
+                accessibilityLabel="Criar conta"
+                style={{ minHeight: componentSizes.touchTarget, justifyContent: "center" }}
+              >
+                <Typography variant="labelLarge" color="primary">
+                  Criar conta
+                </Typography>
+              </Pressable>
+            </View>
+          </>
+        )}
+      </WelcomeLayout>
+      <Snackbar message={state.errorMessage} onDismiss={actions.dismissError} topOffset={insets.top} />
+    </View>
   );
 };
 
