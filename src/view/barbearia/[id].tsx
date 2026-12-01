@@ -80,6 +80,7 @@ const DetalheBarbearia = () => {
             rating={null}
             reviewCount={null}
             onBack={actions.goBack}
+            onOpenMap={actions.openMap}
           />
 
           {/* Trabalhos da equipe */}

@@ -6,7 +6,7 @@ Origem no sistema base: Material 3, Card e Top app bar. Situação: Novo. Motivo
 
 1. **BarbershopHero:** foto cadastrada da barbearia em largura total, com 29 % da altura da tela (mínimo de 240 dp) e cantos inferiores de 28 dp.
    - **Sem foto:** ícone de loja sobre `color.action`.
-   - **Base da foto:** degradê escuro (SVG `assets/images/barbearia/degrade-escuro.svg`). Sobre ele, em branco: nome (`titleLarge` 700), nota com o número de avaliações (só quando houver), endereço, horário de hoje com o selo Aberta/Fechada e telefone.
+   - **Base da foto:** degradê escuro (SVG `assets/images/barbearia/degrade-escuro.svg`). Sobre ele, em branco: nome (`titleLarge` 700), nota com o número de avaliações (só quando houver), endereço sublinhado (é um link: tocar abre o app de mapas, com alvo de toque de 48 dp e `accessibilityRole="link"`), horário de hoje com o selo Aberta/Fechada e telefone.
    - **Voltar:** botão redondo de 48 dp sobre a foto, com fundo `overlay.scrim` a `overlay.control-scrim` e respeitando a área segura.
 2. **ServiceCard:** contêiner `color.surface-container`, raio 16 e `elevation.card`.
    - **Esquerda:** foto do serviço de 84 dp, com raio 12. Sem foto, aparece a tesoura.

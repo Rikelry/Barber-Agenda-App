@@ -2,10 +2,11 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { setStatusBarStyle } from "expo-status-bar";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { barbershopUseCases, portfolioUseCases } from "@/di/container";
+import { barbershopUseCases, mapsService, portfolioUseCases } from "@/di/container";
 import type { PortfolioPhoto } from "@/model/entities/portfolioPhoto";
 import type { Professional } from "@/model/entities/professional";
 import { DomainError } from "@/model/errors";
+import type { IMapsService } from "@/model/services/iMapsService";
 import type { BarbershopDetail, IBarbershopUseCases } from "@/usecase/iBarbershopUseCases";
 import type { IPortfolioUseCases } from "@/usecase/iPortfolioUseCases";
 
@@ -36,11 +37,14 @@ export type DetalheBarbeariaActions = {
   openPhoto: (photo: PortfolioPhoto) => void;
   /** "Ver todos" dos trabalhos da equipe. */
   openAllPhotos: () => void;
+  /** Abre o endereço da barbearia no app de mapas. */
+  openMap: () => void;
 };
 
 export function useDetalheBarbeariaViewModel(
   useCases: IBarbershopUseCases = barbershopUseCases,
   portfolio: IPortfolioUseCases = portfolioUseCases,
+  maps: IMapsService = mapsService,
 ): [DetalheBarbeariaState, DetalheBarbeariaActions] {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [status, setStatus] = useState<DetalheBarbeariaStatus>("loading");
@@ -116,6 +120,11 @@ export function useDetalheBarbeariaViewModel(
       openPhoto: (foto) =>
         router.push({ pathname: "/portfolio/[id]", params: { id: foto.id, professionalId: foto.professionalId } }),
       openAllPhotos: () => router.push({ pathname: "/inspiracoes", params: { barbershopId: id } }),
+      openMap: () => {
+        const endereco = detail?.barbershop.address.trim();
+        // Sem app de mapas nem navegador, não há o que fazer: o toque só não abre nada.
+        if (endereco) maps.openAddress(endereco).catch(() => undefined);
+      },
     },
   ];
 }

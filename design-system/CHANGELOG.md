@@ -115,3 +115,5 @@ Versões no formato `MAIOR.MENOR.CORREÇÃO`. Mudança grande = versão nova (ex
   - **Perfil:** em "Sair da conta?", o Cancelar passa de botão de texto a contornado, ao lado de Sair preenchido em `color.error`.
   - **Cabeçalho do Início:** sem os cantos inferiores arredondados, por decisão do produto (`cards-inicio.md`).
   - **Portfólio:** a foto do portfólio e os trabalhos da equipe perdem o botão "Quero este corte".
+  - **Cards das barbearias no Início:** sai o selo "Aberto agora"/"Fechado agora" (`OpenNowBadge` removido).
+  - **Detalhe da barbearia:** o endereço fica sublinhado e, ao tocar, abre no app de mapas (Android escolhe o app; iOS abre o Apple Maps; sem app, Google Maps no navegador).
