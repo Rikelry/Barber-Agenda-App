@@ -1,4 +1,4 @@
-// Cabeçalho do Início: fundo marrom escuro com cantos inferiores arredondados e arcos finos
+// Cabeçalho do Início: fundo marrom escuro e arcos finos
 // concêntricos ao fundo (SVG próprio, bege em baixa opacidade, à direita e ao centro). Nome do
 // app e foto de quem entrou (a foto abre o Perfil) em cima e o campo de pesquisa de barbearias
 // embaixo.
@@ -37,8 +37,6 @@ export const HomeHeader = ({ userName, avatarUrl, onProfile, search, onSearchCha
                 paddingTop: insets.top + spacing.md,
                 paddingBottom: spacing.xxl,
                 paddingHorizontal: spacing.lg,
-                borderBottomLeftRadius: theme.shapes.extraLarge,
-                borderBottomRightRadius: theme.shapes.extraLarge,
                 overflow: "hidden",
                 gap: spacing.xs,
             }}
