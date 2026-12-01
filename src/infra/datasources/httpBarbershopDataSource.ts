@@ -3,6 +3,7 @@
 
 import type {
   BarbershopData,
+  BarbershopSummary,
   IBarbershopDataSource,
   ProfessionalData,
   ProfessionalUpdate,
@@ -83,6 +84,14 @@ export const toService = (dto: ServiceDto): Service => ({
   imageUrl: dto.imageUrl ?? dto.avatarUrl ?? null,
 });
 
+type HoursDto = { dayOfWeek: number; openTime: string; closeTime: string };
+
+const toHours = (h: HoursDto): BusinessHours => ({
+  dayOfWeek: h.dayOfWeek,
+  openTime: h.openTime.slice(0, 5),
+  closeTime: h.closeTime.slice(0, 5),
+});
+
 const segment = (id: string) => encodeURIComponent(id);
 
 export class HttpBarbershopDataSource implements IBarbershopDataSource {
@@ -90,6 +99,17 @@ export class HttpBarbershopDataSource implements IBarbershopDataSource {
 
   async listBarbershops(): Promise<Barbershop[]> {
     return asList<BarbershopDto>(await this.http.get("/barbershops")).map(toBarbershop);
+  }
+
+  async listBarbershopSummaries(): Promise<BarbershopSummary[]> {
+    const lista = asList<BarbershopDto & { services?: ServiceDto[]; hours?: HoursDto[] }>(
+      await this.http.get("/barbershops?include=resumo"),
+    );
+    return lista.map((dto) => ({
+      barbershop: toBarbershop(dto),
+      services: (dto.services ?? []).map(toService),
+      hours: (dto.hours ?? []).map(toHours),
+    }));
   }
 
   async getBarbershop(id: string): Promise<Barbershop> {
@@ -117,11 +137,7 @@ export class HttpBarbershopDataSource implements IBarbershopDataSource {
   }
 
   async listBusinessHours(barbershopId: string): Promise<BusinessHours[]> {
-    return asList<BusinessHours>(await this.http.get(`/barbershops/${segment(barbershopId)}/hours`)).map((h) => ({
-      dayOfWeek: h.dayOfWeek,
-      openTime: h.openTime.slice(0, 5),
-      closeTime: h.closeTime.slice(0, 5),
-    }));
+    return asList<HoursDto>(await this.http.get(`/barbershops/${segment(barbershopId)}/hours`)).map(toHours);
   }
 
   async createBarbershop(data: BarbershopData): Promise<Barbershop> {

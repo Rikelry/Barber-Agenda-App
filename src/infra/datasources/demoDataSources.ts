@@ -13,7 +13,7 @@ import type { AgendaAppointment } from "@/model/entities/agendaAppointment";
 import type { Barbershop } from "@/model/entities/barbershop";
 import type { BusinessHours } from "@/model/entities/businessHours";
 import type { IAuthDataSource } from "@/model/datasources/iAuthDataSource";
-import type { IBarbershopDataSource } from "@/model/datasources/iBarbershopDataSource";
+import type { BarbershopSummary, IBarbershopDataSource } from "@/model/datasources/iBarbershopDataSource";
 import type { IPortfolioDataSource } from "@/model/datasources/iPortfolioDataSource";
 import type { IUserDataSource, ProfileUpdate } from "@/model/datasources/iUserDataSource";
 import type { User } from "@/model/entities/user";
@@ -354,6 +354,11 @@ export class DemoAuthDataSource implements IAuthDataSource {
     return this.atual;
   }
 
+  /** No modo demonstração, entrar com Google abre a conta do cliente de exemplo. */
+  async loginWithGoogle(): Promise<Session> {
+    return this.login("cliente@demo.app");
+  }
+
   async register(): Promise<void> {
     throw demoSomenteLeitura();
   }
@@ -404,6 +409,15 @@ export class DemoBarbershopDataSource implements IBarbershopDataSource {
 
   async listBusinessHours(barbershopId: string): Promise<BusinessHours[]> {
     return DEMO_HOURS[barbershopId] ?? [];
+  }
+
+  async listBarbershopSummaries(): Promise<BarbershopSummary[]> {
+    await demoAtraso();
+    return DEMO_BARBERSHOPS.map((b) => ({
+      barbershop: { ...b },
+      services: DEMO_SERVICES.filter((s) => s.barbershopId === b.id),
+      hours: DEMO_HOURS[b.id] ?? [],
+    }));
   }
 
   async createBarbershop(): Promise<Barbershop> {

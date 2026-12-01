@@ -38,10 +38,13 @@ export class BarbeariaController {
     }
   }
 
-  // RF032 — Listagem de barbearias
+  // RF032 — Listagem de barbearias. Com ?include=resumo, cada uma vem com serviços e horários.
   async listar(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const barbearias = await this.listarBarbeariasUseCase.executar()
+      const barbearias =
+        req.query.include === 'resumo'
+          ? await this.listarBarbeariasUseCase.executarComResumo()
+          : await this.listarBarbeariasUseCase.executar()
       res.status(200).json(barbearias)
     } catch (error) {
       next(error)

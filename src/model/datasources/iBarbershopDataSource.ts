@@ -14,8 +14,12 @@ export type ServiceData = {
   imageUrl?: string | null;
 };
 
+/** Barbearia com serviços e horários, numa chamada só (vitrine do Início). */
+export type BarbershopSummary = { barbershop: Barbershop; services: Service[]; hours: BusinessHours[] };
+
 export interface IBarbershopDataSource {
   listBarbershops(): Promise<Barbershop[]>;
+  listBarbershopSummaries(): Promise<BarbershopSummary[]>;
   getBarbershop(id: string): Promise<Barbershop>;
   listProfessionals(barbershopId: string): Promise<Professional[]>;
   getProfessional(barbershopId: string, professionalId: string): Promise<Professional>;
