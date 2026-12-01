@@ -54,4 +54,8 @@ export class GoogleAuthService implements IGoogleAuthService {
     }
     return { idToken: resposta.data.idToken };
   }
+
+  async signOut(): Promise<void> {
+    await GoogleSignin.signOut();
+  }
 }

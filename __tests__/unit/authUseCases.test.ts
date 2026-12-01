@@ -22,7 +22,10 @@ const montar = () => {
     resetPassword: jest.fn(async () => undefined),
     refreshToken: jest.fn(async () => ({ ...SESSAO, token: "jwt-novo", roles: ["cliente", "owner"] as Session["roles"] })),
   };
-  const google: jest.Mocked<IGoogleAuthService> = { signIn: jest.fn(async () => ({ idToken: "id-token" })) };
+  const google: jest.Mocked<IGoogleAuthService> = {
+    signIn: jest.fn(async () => ({ idToken: "id-token" })),
+    signOut: jest.fn(async () => undefined),
+  };
   const sessao = new MemoryAuthSessionService();
   let guardada: Session | null = null;
   const armazenamento = {
@@ -65,6 +68,21 @@ describe("AuthUseCases", () => {
     expect(armazenamento.save).toHaveBeenLastCalledWith(expect.objectContaining({ token: "jwt-novo" }));
     reaberto.logout();
     expect(armazenamento.save).toHaveBeenLastCalledWith(null);
+  });
+
+  it("sair também sai da conta Google, para o próximo login abrir o seletor de contas", async () => {
+    const { google, casos } = montar();
+    await casos.loginWithGoogle();
+    casos.logout();
+    expect(google.signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it("se sair do Google falhar, o logout continua", async () => {
+    const { google, casos } = montar();
+    google.signOut.mockRejectedValueOnce(new Error("sem Play Services"));
+    await casos.loginWithGoogle();
+    expect(() => casos.logout()).not.toThrow();
+    expect(casos.getSession()).toBeNull();
   });
 
   it("cadastro valida os campos, envia o telefone só com dígitos e entra na conta", async () => {

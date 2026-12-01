@@ -62,6 +62,7 @@ const barbeariasFalsas = (profissionais = [pro("p1", "Alessandro"), pro("p2", "L
 });
 
 const agendamentosFalsos = (): jest.Mocked<IAppointmentUseCases> => ({
+  bookableProfessionals: jest.fn((lista) => lista),
   listMyAppointments: jest.fn(async () => ({ upcoming: [AGENDADO], history: [] })),
   getNextAppointment: jest.fn(async () => AGENDADO),
   getAvailableSlots: jest.fn(async () => ["09:00", "15:00"]),
@@ -137,6 +138,24 @@ describe("useNovoAgendamentoViewModel", () => {
       date: result.current[0].date,
       time: "15:00",
     });
+  });
+
+  it("o barbeiro não aparece na própria lista; se for o único, a tela avisa", async () => {
+    mockParams = { barbershopId: "b1", serviceId: "s1", professionalId: "p1" };
+    const agendamentos = agendamentosFalsos();
+    // p1 é quem está logado.
+    agendamentos.bookableProfessionals.mockImplementation((lista) => lista.filter((p) => p.id !== "p1"));
+    const duas = barbeariasFalsas();
+    const uma = barbeariasFalsas([pro("p1", "Alessandro")]);
+    const { result } = await renderHook(() => useNovoAgendamentoViewModel(agendamentos, duas));
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+    expect(result.current[0].professionals.map((p) => p.id)).toEqual(["p2"]);
+    // Pedido direto para ele mesmo (link do perfil) cai no outro profissional, o único que sobrou.
+    expect(result.current[0].professionalId).toBe("p2");
+
+    const sozinho = await renderHook(() => useNovoAgendamentoViewModel(agendamentos, uma));
+    await waitFor(() => expect(sozinho.result.current[0].status).toBe("error"));
+    expect(sozinho.result.current[0].errorMessage).toContain("não pode agendar um horário com você mesmo");
   });
 
   it("com um profissional só ele já vem escolhido; erro de validação fica no campo", async () => {

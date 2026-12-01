@@ -71,7 +71,7 @@ export const agendaUseCases = new AgendaUseCases(
   professionalDataSource,
 );
 const appointmentDataSource = USE_MOCK ? new DemoAppointmentDataSource() : new HttpAppointmentDataSource(httpClient);
-export const appointmentUseCases = new AppointmentUseCases(appointmentDataSource, barbershopDataSource);
+export const appointmentUseCases = new AppointmentUseCases(appointmentDataSource, barbershopDataSource, authSession);
 /** Lembretes locais dos horários (expo-notifications, sem servidor de push). */
 export const notificationUseCases = new NotificationUseCases(
   new ExpoLocalNotificationService(),
@@ -96,6 +96,11 @@ const googleAuthService: IGoogleAuthService = {
 
     const { GoogleAuthService } = await import("@/infra/services/googleAuthService");
     return new GoogleAuthService().signIn();
+  },
+  signOut: async () => {
+    if (!moduloGoogleDisponivel()) return;
+    const { GoogleAuthService } = await import("@/infra/services/googleAuthService");
+    await new GoogleAuthService().signOut();
   },
 };
 
