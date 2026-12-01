@@ -1,7 +1,7 @@
 // Profissionais da barbearia: "Você também atende aqui?" para o dono passar a atender, a lista
 // com editar e o formulário de novo profissional (padrão 5 de 05-padroes.md).
 
-import { ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Avatar } from "@/view/components/avatar";
@@ -29,189 +29,194 @@ const ProfissionaisBarbearia = () => {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <ScreenHeader title="Profissionais" onBack={actions.goBack} />
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }} keyboardShouldPersistTaps="handled">
-        {state.status !== "content" ? (
-          <ScreenState
-            status={state.status}
-            loadingLabel="Carregando profissionais"
-            errorMessage={state.errorMessage}
-            onRetry={actions.retry}
-            emptyTitle=""
-          />
-        ) : null}
-        {state.status === "content" && (state.canJoin || state.joinMessage) ? (
-          <View
-            style={{
-              gap: spacing.md,
-              padding: spacing.lg,
-              borderRadius: theme.shapes.large,
-              backgroundColor: colors.primaryContainer,
-            }}
-          >
-            {state.canJoin ? (
-              <>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
-                  <Icon name="scissors" size={spacing.xxl} color={colors.onPrimaryContainer} />
-                  <View style={{ flex: 1 }}>
-                    <Typography variant="titleMedium" weight="700" color="onPrimaryContainer">
-                      Você também atende aqui?
-                    </Typography>
-                    <Typography variant="bodyMedium" color="onSurfaceVariant">
-                      Entre na equipe com a sua conta: os clientes poderão agendar com você e você aprova os pedidos na sua agenda.
-                    </Typography>
-                  </View>
-                </View>
-                <Button variant="filled" size="small" onPress={actions.joinAsProfessional} disabled={state.joining}>
-                  {state.joining ? "Entrando na equipe..." : "Eu também atendo aqui"}
-                </Button>
-              </>
-            ) : null}
-            {state.joinMessage ? (
-              <Typography variant="bodyMedium" color="onPrimaryContainer" accessibilityLiveRegion="polite">
-                {state.joinMessage}
-              </Typography>
-            ) : null}
-            {!state.canJoin ? (
-              <Button
-                variant="tonal"
-                size="small"
-                onPress={actions.openMyAgenda}
-                leadingIcon={(cor) => <Icon name="calendar" size={spacing.lg + spacing.xs} color={cor} />}
-              >
-                Abrir agenda da barbearia
-              </Button>
-            ) : null}
-          </View>
-        ) : null}
-        {state.status !== "content" ? null : state.professionals.length === 0 && !state.editing ? (
-          <Typography variant="bodyMedium" color="onSurfaceVariant">
-            Nenhum profissional cadastrado. Toque no + para adicionar.
-          </Typography>
-        ) : (
-          state.professionals.map((p) => (
-            <Card key={p.id} variant="outlined">
-              <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
-                <Avatar name={p.name} uri={p.avatarUrl} />
-                <View style={{ flex: 1, gap: spacing.xs }}>
-                  <Typography variant="titleSmall" weight="700">
-                    {p.name}
-                  </Typography>
-                  {p.specialty ? (
-                    <View
-                      style={{
-                        alignSelf: "flex-start",
-                        paddingHorizontal: spacing.sm,
-                        paddingVertical: spacing.xs / 2,
-                        borderRadius: theme.shapes.extraSmall,
-                        backgroundColor: colors.secondaryContainer,
-                      }}
-                    >
-                      <Typography variant="labelSmall" weight="700" color="onSecondaryContainer">
-                        {p.specialty}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }} keyboardShouldPersistTaps="handled">
+          {state.status !== "content" ? (
+            <ScreenState
+              status={state.status}
+              loadingLabel="Carregando profissionais"
+              errorMessage={state.errorMessage}
+              onRetry={actions.retry}
+              emptyTitle=""
+            />
+          ) : null}
+          {state.status === "content" && (state.canJoin || state.joinMessage) ? (
+            <View
+              style={{
+                gap: spacing.md,
+                padding: spacing.lg,
+                borderRadius: theme.shapes.large,
+                backgroundColor: colors.primaryContainer,
+              }}
+            >
+              {state.canJoin ? (
+                <>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+                    <Icon name="scissors" size={spacing.xxl} color={colors.onPrimaryContainer} />
+                    <View style={{ flex: 1 }}>
+                      <Typography variant="titleMedium" weight="700" color="onPrimaryContainer">
+                        Você também atende aqui?
+                      </Typography>
+                      <Typography variant="bodyMedium" color="onSurfaceVariant">
+                        Entre na equipe com a sua conta: os clientes poderão agendar com você e você aprova os pedidos na sua agenda.
                       </Typography>
                     </View>
-                  ) : null}
-                  <Typography variant="bodySmall" color="onSurfaceVariant" numberOfLines={1}>
-                    {formatPhone(p.phone)} • {p.email}
-                  </Typography>
-                </View>
-                <IconButton
-                  accessibilityLabel={`Editar ${p.name}`}
-                  onPress={() => actions.openEdit(p)}
-                  icon={(cor) => <Icon name="edit" color={cor} />}
-                />
-                <IconButton
-                  accessibilityLabel={`Remover ${p.name}`}
-                  onPress={() => actions.askRemove(p.id)}
-                  icon={() => <Icon name="trash" color={colors.error} />}
-                />
-              </View>
-              {state.confirmingRemoveId === p.id ? (
-                <View style={{ gap: spacing.sm, marginTop: spacing.md }} accessibilityLiveRegion="polite">
-                  <Typography variant="bodyMedium" weight="700">
-                    Remover {p.name} da barbearia?
-                  </Typography>
-                  <View style={{ flexDirection: "row", gap: spacing.sm }}>
-                    <Button variant="text" size="small" style={{ flex: 1 }} onPress={actions.dismissRemove}>
-                      Voltar
-                    </Button>
-                    <Button
-                      variant="filled"
-                      size="small"
-                      style={{ flex: 1, backgroundColor: colors.error }}
-                      onPress={actions.confirmRemove}
-                      disabled={state.saving}
-                    >
-                      <Typography variant="labelLarge" color="onError">
-                        {state.saving ? "Removendo..." : "Sim, remover"}
-                      </Typography>
-                    </Button>
                   </View>
-                </View>
+                  <Button variant="filled" size="small" onPress={actions.joinAsProfessional} disabled={state.joining}>
+                    {state.joining ? "Entrando na equipe..." : "Eu também atendo aqui"}
+                  </Button>
+                </>
               ) : null}
-            </Card>
-          ))
-        )}
-
-        {state.editing ? (
-          <Card variant="filled" style={{ gap: spacing.md, marginTop: spacing.md }}>
-            <View style={{ flexDirection: "row", alignItems: "center" }}>
-              <Typography variant="titleSmall" weight="700" accessibilityRole="header" style={{ flex: 1 }}>
-                {novo ? "Novo Profissional" : "Editar Profissional"}
-              </Typography>
-              <IconButton accessibilityLabel="Fechar formulário" onPress={actions.closeForm} icon={(cor) => <Icon name="close" color={cor} />} />
+              {state.joinMessage ? (
+                <Typography variant="bodyMedium" color="onPrimaryContainer" accessibilityLiveRegion="polite">
+                  {state.joinMessage}
+                </Typography>
+              ) : null}
+              {!state.canJoin ? (
+                <Button
+                  variant="tonal"
+                  size="small"
+                  onPress={actions.openMyAgenda}
+                  leadingIcon={(cor) => <Icon name="calendar" size={spacing.lg + spacing.xs} color={cor} />}
+                >
+                  Abrir agenda da barbearia
+                </Button>
+              ) : null}
             </View>
-            <TextField
-              label="Nome completo"
-              placeholder="Ex: Lucas Silva"
-              value={form.name}
-              onChangeText={(t) => actions.setField("name", t)}
-              errorText={fieldErrors.name}
-            />
-            <TextField
-              label="Telefone celular"
-              placeholder="(11) 99999-9999"
-              keyboardType="phone-pad"
-              value={form.phone}
-              onChangeText={(t) => actions.setField("phone", t)}
-              errorText={fieldErrors.phone}
-            />
-            <TextField
-              label={novo ? "E-mail de acesso" : "E-mail de acesso (não muda)"}
-              placeholder="profissional@provedor.com"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              value={form.email}
-              onChangeText={(t) => actions.setField("email", t)}
-              errorText={fieldErrors.email}
-              disabled={!novo}
-            />
-            {novo ? (
-              <PasswordField
-                label="Senha de acesso"
-                placeholder="Crie uma senha de acesso"
-                value={form.password}
-                onChangeText={(t) => actions.setField("password", t)}
-                errorText={fieldErrors.password}
+          ) : null}
+          {state.status !== "content" ? null : state.professionals.length === 0 && !state.editing ? (
+            <Typography variant="bodyMedium" color="onSurfaceVariant">
+              Nenhum profissional cadastrado. Toque no + para adicionar.
+            </Typography>
+          ) : (
+            state.professionals.map((p) => (
+              <Card key={p.id} variant="outlined">
+                <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+                  <Avatar name={p.name} uri={p.avatarUrl} />
+                  <View style={{ flex: 1, gap: spacing.xs }}>
+                    <Typography variant="titleSmall" weight="700">
+                      {p.name}
+                    </Typography>
+                    {p.specialty ? (
+                      <View
+                        style={{
+                          alignSelf: "flex-start",
+                          paddingHorizontal: spacing.sm,
+                          paddingVertical: spacing.xs / 2,
+                          borderRadius: theme.shapes.extraSmall,
+                          backgroundColor: colors.secondaryContainer,
+                        }}
+                      >
+                        <Typography variant="labelSmall" weight="700" color="onSecondaryContainer">
+                          {p.specialty}
+                        </Typography>
+                      </View>
+                    ) : null}
+                    <Typography variant="bodySmall" color="onSurfaceVariant" numberOfLines={1}>
+                      {formatPhone(p.phone)} • {p.email}
+                    </Typography>
+                  </View>
+                  <IconButton
+                    accessibilityLabel={`Editar ${p.name}`}
+                    onPress={() => actions.openEdit(p)}
+                    icon={(cor) => <Icon name="edit" color={cor} />}
+                  />
+                  <IconButton
+                    accessibilityLabel={`Remover ${p.name}`}
+                    onPress={() => actions.askRemove(p.id)}
+                    icon={() => <Icon name="trash" color={colors.error} />}
+                  />
+                </View>
+                {state.confirmingRemoveId === p.id ? (
+                  <View style={{ gap: spacing.sm, marginTop: spacing.md }} accessibilityLiveRegion="polite">
+                    <Typography variant="bodyMedium" weight="700">
+                      Remover {p.name} da barbearia?
+                    </Typography>
+                    <View style={{ flexDirection: "row", gap: spacing.sm }}>
+                      <Button variant="text" size="small" style={{ flex: 1 }} onPress={actions.dismissRemove}>
+                        Voltar
+                      </Button>
+                      <Button
+                        variant="filled"
+                        size="small"
+                        style={{ flex: 1, backgroundColor: colors.error }}
+                        onPress={actions.confirmRemove}
+                        disabled={state.saving}
+                      >
+                        <Typography variant="labelLarge" color="onError">
+                          {state.saving ? "Removendo..." : "Sim, remover"}
+                        </Typography>
+                      </Button>
+                    </View>
+                  </View>
+                ) : null}
+              </Card>
+            ))
+          )}
+
+          {state.editing ? (
+            <Card variant="filled" style={{ gap: spacing.md, marginTop: spacing.md }}>
+              <View style={{ flexDirection: "row", alignItems: "center" }}>
+                <Typography variant="titleSmall" weight="700" accessibilityRole="header" style={{ flex: 1 }}>
+                  {novo ? "Novo Profissional" : "Editar Profissional"}
+                </Typography>
+                <IconButton accessibilityLabel="Fechar formulário" onPress={actions.closeForm} icon={(cor) => <Icon name="close" color={cor} />} />
+              </View>
+              <TextField
+                label="Nome completo"
+                placeholder="Ex: Lucas Silva"
+                value={form.name}
+                onChangeText={(t) => actions.setField("name", t)}
+                errorText={fieldErrors.name}
               />
-            ) : null}
-            <TextField
-              label="Especialidade"
-              placeholder="Ex: Cabelo, Barba, Sobrancelha"
-              value={form.specialty}
-              onChangeText={(t) => actions.setField("specialty", t)}
-            />
-            {state.errorMessage ? (
-              <Typography variant="bodyMedium" color="error" accessibilityLiveRegion="polite">
-                {state.errorMessage}
-              </Typography>
-            ) : null}
-            <Button variant="filled" size="medium" fullWidth onPress={actions.submit} disabled={state.saving}>
-              {state.saving ? "Salvando..." : novo ? "Adicionar" : "Salvar"}
-            </Button>
-          </Card>
-        ) : null}
-      </ScrollView>
+              <TextField
+                label="Telefone celular"
+                placeholder="(11) 99999-9999"
+                keyboardType="phone-pad"
+                value={form.phone}
+                onChangeText={(t) => actions.setField("phone", t)}
+                errorText={fieldErrors.phone}
+              />
+              <TextField
+                label={novo ? "E-mail de acesso" : "E-mail de acesso (não muda)"}
+                placeholder="profissional@provedor.com"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                value={form.email}
+                onChangeText={(t) => actions.setField("email", t)}
+                errorText={fieldErrors.email}
+                disabled={!novo}
+              />
+              {novo ? (
+                <PasswordField
+                  label="Senha de acesso"
+                  placeholder="Crie uma senha de acesso"
+                  value={form.password}
+                  onChangeText={(t) => actions.setField("password", t)}
+                  errorText={fieldErrors.password}
+                  supportingText={
+                    fieldErrors.password ? undefined : "Se a pessoa já tem conta no app, deixe em branco: ela entra na equipe com a conta dela."
+                  }
+                />
+              ) : null}
+              <TextField
+                label="Especialidade"
+                placeholder="Ex: Cabelo, Barba, Sobrancelha"
+                value={form.specialty}
+                onChangeText={(t) => actions.setField("specialty", t)}
+              />
+              {state.errorMessage ? (
+                <Typography variant="bodyMedium" color="error" accessibilityLiveRegion="polite">
+                  {state.errorMessage}
+                </Typography>
+              ) : null}
+              <Button variant="filled" size="medium" fullWidth onPress={actions.submit} disabled={state.saving}>
+                {state.saving ? "Salvando..." : novo ? "Adicionar" : "Salvar"}
+              </Button>
+            </Card>
+          ) : null}
+        </ScrollView>
+      </KeyboardAvoidingView>
       {!state.editing && state.status === "content" ? (
         <FAB
           accessibilityLabel="Adicionar profissional"

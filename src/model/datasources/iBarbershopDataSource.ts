@@ -4,7 +4,8 @@ import type { Professional } from "@/model/entities/professional";
 import type { Service } from "@/model/entities/service";
 
 export type BarbershopData = { name: string; address: string; phone: string; avatarUrl?: string | null };
-export type ProfessionalData = { name: string; email: string; phone: string; password: string; specialty?: string };
+/** Sem password: a pessoa já tem conta no app e entra na equipe com ela. */
+export type ProfessionalData = { name: string; email: string; phone: string; password?: string; specialty?: string };
 export type ProfessionalUpdate = { name?: string; phone?: string; specialty?: string };
 export type ServiceData = {
   name: string;

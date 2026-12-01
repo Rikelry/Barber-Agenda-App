@@ -129,7 +129,7 @@ describe("OwnerUseCases", () => {
     expect(fonte.saveBusinessHours.mock.calls.map((c) => c[1].dayOfWeek)).toEqual([1, 2]);
   });
 
-  it("profissional novo exige e-mail e senha; serviço valida duração e preço", async () => {
+  it("profissional novo exige e-mail e senha com 8+ caracteres (ou em branco, para quem já tem conta); serviço valida duração e preço", async () => {
     const { fonte, casos } = montar();
     expect(await campos(casos.addProfessional("b1", { name: "Lu", phone: "11", email: "x", password: "1", specialty: "" }))).toEqual({
       name: "Informe o nome completo.",
@@ -145,6 +145,9 @@ describe("OwnerUseCases", () => {
       password: "senha1234",
       specialty: "Barba",
     });
+    // Senha em branco: a pessoa já tem conta no app (ex.: um cliente) e entra na equipe com ela.
+    await casos.addProfessional("b1", { name: "Ana Cliente", phone: "(11) 98888-7777", email: "ana@mail.com", password: "", specialty: "" });
+    expect(fonte.createProfessional).toHaveBeenLastCalledWith("b1", { name: "Ana Cliente", phone: "11988887777", email: "ana@mail.com" });
     expect(await campos(casos.addService("b1", { name: "", description: "", durationMinutes: "2", price: "" }))).toEqual({
       name: "Informe o nome do serviço.",
       durationMinutes: "Duração em minutos, de 5 a 480.",

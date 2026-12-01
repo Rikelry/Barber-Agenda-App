@@ -93,7 +93,8 @@ const validarProfissional = (f: ProfessionalForm, novo: boolean) => {
   if (f.name.trim().length < 3) e.name = "Informe o nome completo.";
   if (digitos(f.phone).length < 10 || digitos(f.phone).length > 11) e.phone = "Informe o celular com DDD.";
   if (novo && !EMAIL.test(f.email.trim())) e.email = "Informe um e-mail válido.";
-  if (novo && f.password.length < 8) e.password = "A senha precisa de pelo menos 8 caracteres.";
+  // Em branco vale: quem já tem conta no app entra na equipe com ela (o servidor avisa se não tiver).
+  if (novo && f.password.length > 0 && f.password.length < 8) e.password = "A senha precisa de pelo menos 8 caracteres.";
   falhar(e);
 };
 
@@ -228,7 +229,7 @@ export class OwnerUseCases implements IOwnerUseCases {
       name: form.name.trim(),
       phone: digitos(form.phone),
       email: form.email.trim().toLowerCase(),
-      password: form.password,
+      ...(form.password && { password: form.password }),
       ...(form.specialty.trim() && { specialty: form.specialty.trim() }),
     });
   }

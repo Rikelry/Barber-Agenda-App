@@ -10,9 +10,10 @@ import { AppError } from '../infra/errors/AppError'
 /**
  * RF003 — Cadastro de profissionais na barbearia.
  * Apenas o owner da barbearia pode cadastrar profissionais (barbeiros.md, ADR-007).
- * O cadastro cria uma conta de usuário nova (role: profissional) e o vínculo
- * com a barbearia na mesma operação — não existe fluxo de "promover" um
- * cliente já cadastrado neste RF.
+ * Se o e-mail já tem conta no app (ex.: um cliente), essa conta entra na
+ * equipe como está: nome, telefone e senha dela não mudam, e o papel de
+ * profissional aparece no próximo login/refresh-token. Sem conta, o cadastro
+ * cria uma conta nova com a senha informada e o vínculo na mesma operação.
  */
 export class CadastrarProfissionalUseCase implements ICadastrarProfissionalUseCase {
   constructor(
@@ -36,7 +37,36 @@ export class CadastrarProfissionalUseCase implements ICadastrarProfissionalUseCa
     const usuarioExistente = await this.usuarioRepository.buscarPorEmail(email)
 
     if (usuarioExistente) {
-      throw new AppError('E-mail já cadastrado.', 409, 'EMAIL_ALREADY_EXISTS')
+      const vinculos = await this.profissionalRepository.listarPorUserId(usuarioExistente.id)
+      if (vinculos.some((v) => v.barbershopId === dados.barbershopId)) {
+        throw new AppError('Essa pessoa já faz parte da equipe.', 409, 'ALREADY_IN_TEAM')
+      }
+      const vinculo = await this.profissionalRepository.criar({
+        userId: usuarioExistente.id,
+        barbershopId: dados.barbershopId,
+        specialty: dados.specialty ?? null,
+      })
+      return {
+        id: vinculo.id,
+        barbershopId: vinculo.barbershopId,
+        specialty: vinculo.specialty,
+        createdAt: vinculo.createdAt,
+        usuario: {
+          id: usuarioExistente.id,
+          name: usuarioExistente.name,
+          email: usuarioExistente.email,
+          phone: usuarioExistente.phone,
+          role: usuarioExistente.role,
+        },
+      }
+    }
+
+    if (!dados.password) {
+      throw new AppError(
+        'Essa pessoa ainda não tem conta no app. Crie uma senha de acesso para ela.',
+        400,
+        'PASSWORD_REQUIRED'
+      )
     }
 
     const SALT_ROUNDS = 10
