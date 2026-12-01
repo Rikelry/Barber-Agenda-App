@@ -690,4 +690,8 @@ export class DemoUserDataSource implements IUserDataSource {
   async changePassword(): Promise<void> {
     throw demoSomenteLeitura();
   }
+
+  async deleteAccount(): Promise<void> {
+    throw demoSomenteLeitura();
+  }
 }

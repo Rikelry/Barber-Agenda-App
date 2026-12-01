@@ -2,7 +2,7 @@ import { describe, expect, it, jest } from "@jest/globals";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 
 import type { User } from "@/model/entities/user";
-import { ValidationError } from "@/model/errors";
+import { DomainError, ValidationError } from "@/model/errors";
 import type { IProfileUseCases } from "@/usecase/iProfileUseCases";
 import { usePerfilViewModel } from "@/viewmodel/usePerfilViewModel";
 
@@ -35,6 +35,7 @@ describe("usePerfilViewModel", () => {
         throw new ValidationError({ name: "Informe o nome completo." });
       }),
       completeProfile: jest.fn(async () => USUARIO),
+      deleteAccount: jest.fn(async () => undefined),
     };
     const { result } = await renderHook(() => usePerfilViewModel(casos));
     await waitFor(() => expect(result.current[0].status).toBe("content"));
@@ -56,6 +57,7 @@ describe("usePerfilViewModel", () => {
       getProfile: jest.fn(async () => USUARIO),
       saveProfile: jest.fn(async () => USUARIO),
       completeProfile: jest.fn(async () => USUARIO),
+      deleteAccount: jest.fn(async () => undefined),
     };
     const { result } = await renderHook(() => usePerfilViewModel(casos));
     await waitFor(() => expect(result.current[0].status).toBe("content"));
@@ -74,6 +76,7 @@ describe("usePerfilViewModel", () => {
       getProfile: jest.fn(async () => USUARIO),
       saveProfile: jest.fn(async () => USUARIO),
       completeProfile: jest.fn(async () => USUARIO),
+      deleteAccount: jest.fn(async () => undefined),
     };
     const auth = authFalso();
     const { result } = await renderHook(() => usePerfilViewModel(casos, auth));
@@ -105,6 +108,7 @@ describe("usePerfilViewModel", () => {
       getProfile: jest.fn(async () => USUARIO),
       saveProfile: jest.fn(async () => USUARIO),
       completeProfile: jest.fn(async () => USUARIO),
+      deleteAccount: jest.fn(async () => undefined),
     };
     const auth = authFalso();
     auth.getSession.mockReturnValue({ token: "t", user: USUARIO, roles: ["cliente", "profissional", "owner"] });
@@ -135,5 +139,35 @@ describe("usePerfilViewModel", () => {
       ["/meu-trabalho"],
       ["/portfolio"],
     ]);
+  });
+
+  it("excluir conta pede confirmação, exclui, limpa a sessão e volta para o login; erro fica na confirmação", async () => {
+    const casos: jest.Mocked<IProfileUseCases> = {
+      getProfile: jest.fn(async () => USUARIO),
+      saveProfile: jest.fn(async () => USUARIO),
+      completeProfile: jest.fn(async () => USUARIO),
+      deleteAccount: jest.fn(async () => undefined),
+    };
+    casos.deleteAccount.mockRejectedValueOnce(new DomainError("Sem conexão.", "NETWORK"));
+    const auth = authFalso();
+    const { result } = await renderHook(() => usePerfilViewModel(casos, auth));
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+    await act(async () => {
+      result.current[1].askDelete();
+    });
+    expect(result.current[0].confirmingDelete).toBe(true);
+    expect(casos.deleteAccount).not.toHaveBeenCalled();
+
+    await act(async () => {
+      result.current[1].deleteAccount();
+    });
+    await waitFor(() => expect(result.current[0].deleteError).toBe("Sem conexão."));
+    expect(auth.logout).not.toHaveBeenCalled();
+
+    await act(async () => {
+      result.current[1].deleteAccount();
+    });
+    await waitFor(() => expect(auth.logout).toHaveBeenCalled());
+    expect(mockReplace).toHaveBeenCalledWith("/login");
   });
 });

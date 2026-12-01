@@ -37,4 +37,8 @@ export class InMemoryUserDataSource implements IUserDataSource {
     }
     this.password = newPassword;
   }
+
+  async deleteAccount(): Promise<void> {
+    await atraso();
+  }
 }
