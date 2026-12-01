@@ -17,6 +17,7 @@ const AuthLayout = () => {
     >
       <Stack.Screen name="login" options={{ headerShown: false }} />
       <Stack.Screen name="cadastro" options={{ headerShown: false }} />
+      <Stack.Screen name="completar-cadastro" options={{ headerShown: false, gestureEnabled: false }} />
       <Stack.Screen name="recuperar-senha" options={{ headerShown: false }} />
       <Stack.Screen name="redefinir-senha" options={{ headerShown: false }} />
     </Stack>

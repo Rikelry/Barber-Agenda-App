@@ -72,7 +72,8 @@ export function useLoginViewModel(
     auth
       .loginWithGoogle()
       .then(
-        () => router.replace("/"),
+        // Primeiro login com Google: a conta nasce sem telefone e completa o cadastro antes do Início.
+        () => router.replace(auth.needsProfileCompletion() ? "/completar-cadastro" : "/"),
         (erro: unknown) =>
           setErrorMessage(erro instanceof DomainError ? erro.message : "Erro inesperado. Tente de novo."),
       )

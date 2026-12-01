@@ -77,6 +77,7 @@ const portfolio = { listInspirations: jest.fn(async () => []) } as unknown as IP
 
 const autenticado = (logado = true): jest.Mocked<IAuthUseCases> => ({
   getSession: jest.fn(() => (logado ? { token: "jwt", user: USUARIO, roles: ["cliente" as const] } : null)),
+  needsProfileCompletion: jest.fn(() => false),
   restoreSession: jest.fn(async () => (logado ? { token: "jwt", user: USUARIO, roles: ["cliente" as const] } : null)),
   login: jest.fn(async () => {
     throw new Error("não usado");

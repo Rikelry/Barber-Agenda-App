@@ -18,6 +18,11 @@ export type ResetPasswordField = keyof ResetPasswordForm;
 export interface IAuthUseCases {
   /** Sessão atual ou null quando ninguém entrou. */
   getSession(): Session | null;
+  /**
+   * A conta entrou sem telefone: acontece com quem criou a conta pelo Google (o Google não manda
+   * o telefone). Antes de usar o app, ela completa o cadastro: tipo de conta e celular.
+   */
+  needsProfileCompletion(): boolean;
   /** Ao abrir o app: recupera a sessão guardada no aparelho, se houver. */
   restoreSession(): Promise<Session | null>;
   login(form: LoginForm): Promise<Session>;

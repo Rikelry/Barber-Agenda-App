@@ -70,6 +70,16 @@ describe("AuthUseCases", () => {
     expect(armazenamento.save).toHaveBeenLastCalledWith(null);
   });
 
+  it("conta do Google sem telefone precisa completar o cadastro; com telefone, não", async () => {
+    const { fonte, casos } = montar();
+    expect(casos.needsProfileCompletion()).toBe(false);
+    fonte.loginWithGoogle.mockResolvedValueOnce({ ...SESSAO, user: { ...SESSAO.user, phone: "" } });
+    await casos.loginWithGoogle();
+    expect(casos.needsProfileCompletion()).toBe(true);
+    await casos.loginWithGoogle();
+    expect(casos.needsProfileCompletion()).toBe(false);
+  });
+
   it("sair também sai da conta Google, para o próximo login abrir o seletor de contas", async () => {
     const { google, casos } = montar();
     await casos.loginWithGoogle();
