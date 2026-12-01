@@ -12,7 +12,7 @@
       "bundleIdentifier": "com.barberagenda.app"
     },
     "android": {
-      "package": "com.barberagenda.app",
+      "package": "br.com.barberagenda",
       "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#27100A",
