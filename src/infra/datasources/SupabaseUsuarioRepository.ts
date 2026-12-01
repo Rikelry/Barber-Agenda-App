@@ -108,12 +108,14 @@ export class SupabaseUsuarioRepository implements IUsuarioRepository {
     return mapRowParaUsuario(data)
   }
 
+  /**
+   * Exclusão de conta: a função excluir_conta (sql/2026-12-01-excluir-conta.sql) anonimiza o
+   * usuário, cancela os horários futuros e tira da busca as barbearias e os vínculos dele, numa
+   * transação só. As linhas ficam para o histórico das barbearias continuar consistente.
+   */
   async deletar(id: string): Promise<void> {
-    const { error } = await supabase
-      .from('users')
-      .delete()
-      .eq('id', id)
+    const { error } = await supabase.rpc('excluir_conta', { p_user_id: id })
 
-    if (error) throw new Error(`Erro ao deletar usuário: ${error.message}`)
+    if (error) throw new Error(`Erro ao excluir conta: ${error.message}`)
   }
 }

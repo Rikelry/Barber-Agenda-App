@@ -34,4 +34,8 @@ export class HttpUserDataSource implements IUserDataSource {
   async changePassword(currentPassword: string, newPassword: string): Promise<void> {
     await this.api.patch("/users/me", { currentPassword, newPassword });
   }
+
+  async deleteAccount(): Promise<void> {
+    await this.api.delete("/users/me");
+  }
 }

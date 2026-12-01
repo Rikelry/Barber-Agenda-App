@@ -7,4 +7,6 @@ export interface IUserDataSource {
   updateProfile(update: ProfileUpdate): Promise<User>;
   /** Falha com DomainError quando a senha atual não confere. */
   changePassword(currentPassword: string, newPassword: string): Promise<void>;
+  /** Exclui a conta da sessão atual (os dados pessoais são apagados no servidor). */
+  deleteAccount(): Promise<void>;
 }

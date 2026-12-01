@@ -11,6 +11,7 @@ function mapRowParaProfissional(row: any): Profissional {
     specialty: row.specialty,
     avatarUrl: row.avatar_url ?? null,
     createdAt: row.created_at,
+    deletedAt: row.deleted_at ?? null,
   }
 }
 
@@ -51,6 +52,7 @@ export class SupabaseProfissionalRepository implements IProfissionalRepository {
       .from('professionals')
       .select('id, barbershop_id, specialty, created_at, avatar_url, users(name, email, phone, avatar_url)')
       .eq('barbershop_id', barbershopId)
+      .is('deleted_at', null)
       .order('created_at', { ascending: false })
 
     if (error) throw new Error(`Erro ao listar profissionais: ${error.message}`)
@@ -63,6 +65,7 @@ export class SupabaseProfissionalRepository implements IProfissionalRepository {
       .select('id, barbershop_id, specialty, created_at, avatar_url, users(name, email, phone, avatar_url)')
       .eq('id', id)
       .eq('barbershop_id', barbershopId)
+      .is('deleted_at', null)
       .maybeSingle()
 
     if (error) throw new Error(`Erro ao buscar profissional por id: ${error.message}`)
@@ -74,6 +77,7 @@ export class SupabaseProfissionalRepository implements IProfissionalRepository {
       .from('professionals')
       .select('*')
       .eq('user_id', userId)
+      .is('deleted_at', null)
       .order('created_at', { ascending: true })
       .limit(1)
 
@@ -86,6 +90,7 @@ export class SupabaseProfissionalRepository implements IProfissionalRepository {
       .from('professionals')
       .select('*')
       .eq('user_id', userId)
+      .is('deleted_at', null)
       .order('created_at', { ascending: true })
 
     if (error) throw new Error(`Erro ao listar vínculos do profissional: ${error.message}`)

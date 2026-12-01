@@ -210,6 +210,49 @@ const Perfil = () => {
                   <ProfileMenuItem icon="logout" title="Sair da conta" onPress={actions.askLogout} destructive />
                 </View>
               )}
+
+              {/* Excluir conta (exigência das lojas): confirmação no próprio cartão, como o Sair. */}
+              {state.confirmingDelete ? (
+                <View
+                  accessibilityLiveRegion="polite"
+                  style={{ gap: spacing.md, padding: spacing.lg, borderRadius: theme.shapes.extraLarge, backgroundColor: colors.surfaceContainer }}
+                >
+                  <Typography variant="titleMedium" weight="700">
+                    Excluir sua conta?
+                  </Typography>
+                  <Typography variant="bodyMedium" color="onSurfaceVariant">
+                    {state.isOwner
+                      ? "Seus dados pessoais serão apagados e os horários futuros, cancelados. Sua barbearia sai do app e a equipe é desvinculada. Isso não pode ser desfeito."
+                      : "Seus dados pessoais serão apagados e os horários futuros, cancelados. Isso não pode ser desfeito."}
+                  </Typography>
+                  {state.deleteError ? (
+                    <Typography variant="bodyMedium" color="error">
+                      {state.deleteError}
+                    </Typography>
+                  ) : null}
+                  <View style={{ flexDirection: "row", gap: spacing.sm }}>
+                    <Button variant="outlined" size="small" style={{ flex: 1 }} onPress={actions.dismissDelete} disabled={state.deleting}>
+                      Cancelar
+                    </Button>
+                    <Button
+                      variant="filled"
+                      size="small"
+                      style={{ flex: 1, backgroundColor: colors.error }}
+                      onPress={actions.deleteAccount}
+                      disabled={state.deleting}
+                      accessibilityLabel="Confirmar excluir conta"
+                    >
+                      <Typography variant="labelLarge" color="onError">
+                        {state.deleting ? "Excluindo..." : "Excluir"}
+                      </Typography>
+                    </Button>
+                  </View>
+                </View>
+              ) : (
+                <View style={{ borderRadius: theme.shapes.extraLarge, overflow: "hidden" }}>
+                  <ProfileMenuItem icon="trash" title="Excluir conta" onPress={actions.askDelete} destructive />
+                </View>
+              )}
             </View>
           </>
         )}

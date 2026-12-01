@@ -15,6 +15,7 @@ const perfil = (): jest.Mocked<IProfileUseCases> => ({
   getProfile: jest.fn(async () => SESSAO.user),
   saveProfile: jest.fn(async () => SESSAO.user),
   completeProfile: jest.fn(async () => SESSAO.user),
+  deleteAccount: jest.fn(async () => undefined),
 });
 
 beforeEach(() => {

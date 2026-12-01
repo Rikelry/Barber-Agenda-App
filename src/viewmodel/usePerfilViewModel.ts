@@ -36,6 +36,11 @@ export type PerfilState = {
   otherBarbershops: number;
   /** Confirmação de "Sair da conta" aberta. */
   confirmingLogout: boolean;
+  /** Confirmação de "Excluir conta" aberta. */
+  confirmingDelete: boolean;
+  deleting: boolean;
+  /** Erro ao excluir a conta, mostrado na própria confirmação. */
+  deleteError: string | null;
 };
 
 export type PerfilActions = {
@@ -58,6 +63,10 @@ export type PerfilActions = {
   dismissLogout: () => void;
   /** Sai da conta e volta para o login. */
   logout: () => void;
+  askDelete: () => void;
+  dismissDelete: () => void;
+  /** Exclui a conta de vez e volta para o login. */
+  deleteAccount: () => void;
 };
 
 const FORM_VAZIO: ProfileForm = { name: "", phone: "", currentPassword: "", newPassword: "" };
@@ -87,6 +96,9 @@ export function usePerfilViewModel(
   const [barbershop, setBarbershop] = useState<Barbershop | null>(null);
   const [otherBarbershops, setOtherBarbershops] = useState(0);
   const [confirmingLogout, setConfirmingLogout] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [status, setStatus] = useState<PerfilStatus>("loading");
   const [user, setUser] = useState<User | null>(null);
   const [form, setForm] = useState<ProfileForm>(FORM_VAZIO);
@@ -154,6 +166,23 @@ export function usePerfilViewModel(
       .finally(() => setSaving(false));
   };
 
+  const sair = () => {
+    // Os lembretes são da conta que saiu: não devem tocar para a próxima pessoa.
+    notifications.clearReminders();
+    auth.logout();
+    router.replace("/login");
+  };
+
+  const deleteAccount = () => {
+    if (deleting) return;
+    setDeleting(true);
+    setDeleteError(null);
+    useCases.deleteAccount().then(sair, (erro: unknown) => {
+      setDeleteError(mensagem(erro));
+      setDeleting(false);
+    });
+  };
+
   return [
     {
       status,
@@ -171,6 +200,9 @@ export function usePerfilViewModel(
       barbershop,
       otherBarbershops,
       confirmingLogout,
+      confirmingDelete,
+      deleting,
+      deleteError,
     },
     {
       setField: (field, value) => {
@@ -197,15 +229,20 @@ export function usePerfilViewModel(
       openServices: () => {
         if (barbershop) router.push({ pathname: "/minhas-barbearias/[id]/servicos", params: { id: barbershop.id } });
       },
-      askLogout: () => setConfirmingLogout(true),
+      askLogout: () => {
+        setConfirmingDelete(false);
+        setConfirmingLogout(true);
+      },
       dismissLogout: () => setConfirmingLogout(false),
       goBack: () => (router.canGoBack() ? router.back() : router.replace("/perfil")),
-      logout: () => {
-        // Os lembretes são da conta que saiu: não devem tocar para a próxima pessoa.
-        notifications.clearReminders();
-        auth.logout();
-        router.replace("/login");
+      logout: sair,
+      askDelete: () => {
+        setConfirmingLogout(false);
+        setDeleteError(null);
+        setConfirmingDelete(true);
       },
+      dismissDelete: () => setConfirmingDelete(false),
+      deleteAccount,
       retry: () => {
         setStatus("loading");
         carregar();

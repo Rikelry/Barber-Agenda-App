@@ -6,6 +6,8 @@ export interface Profissional {
   specialty: string | null
   avatarUrl?: string | null
   createdAt: string
+  /** Saiu da equipe ou excluiu a conta: fica só para o histórico, sem receber novos horários. */
+  deletedAt?: string | null
 }
 
 /**
