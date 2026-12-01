@@ -53,6 +53,8 @@ const SIMBOLOS: Record<string, Simbolo> = {
     personOff: { material: "person_off", ios: "person.slash" },
     taskAlt: { material: "task_alt", ios: "checkmark.circle" },
     notes: { material: "notes", ios: "text.alignleft" },
+    // Tela de entrada: botão "Entrar com e-mail".
+    mail: { material: "mail", ios: "envelope" },
 };
 
 export const Icon = ({ name, size = 24, color, style, children }: IconProps) => {

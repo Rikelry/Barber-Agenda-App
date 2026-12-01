@@ -598,6 +598,8 @@ export const componentSizes = {
     avatar: { small: 32, medium: 48, large: 96 },
     /** Logo do app na tela de login (assets/images/logo.svg). */
     brandMark: { size: 112, radius: 24 },
+    /** welcome.md: ícone do Google no botão e distância de onde o sheet sobe ao abrir. */
+    welcome: { googleIcon: 20, sheetEntrance: 160 },
     /** tabs.md (variante linha): espessura do indicador da aba ativa. */
     tabs: { indicator: 3 },
     /** perfil-menu.md: item de duas linhas, recuo do divisor (depois do ícone) e foto da barbearia. */
@@ -623,8 +625,11 @@ export const componentSizes = {
     textField: { height: 56 },
     /** barra-busca.md: altura do contêiner. */
     searchBar: { height: 56 },
-    /** tab-bar.md: indicador de fundo da aba ativa. */
-    tabBar: { indicatorWidth: 64, indicatorHeight: 32 },
+    /**
+     * tab-bar.md (M3 Expressive, flexible navigation bar): altura da barra, indicador do item
+     * vertical (celular) e altura do indicador do item horizontal, usado a partir de 600 dp.
+     */
+    tabBar: { height: 64, indicatorWidth: 56, indicatorHeight: 32, horizontalIndicatorHeight: 40, horizontalMinWidth: 600 },
     /** 06-acessibilidade.md: alvo de toque mínimo. */
     touchTarget: 48,
     /** Detalhe da barbearia: foto de topo, galeria de trabalhos e cards de serviço. */

@@ -31,7 +31,9 @@ jest.mock("expo-router", () => ({
   useLocalSearchParams: () => mockParams,
   useFocusEffect: (efeito: () => void) => require("react").useEffect(efeito, [efeito]),
 }));
-jest.mock("@/di/container", () => ({ appointmentUseCases: {}, barbershopUseCases: {} }));
+jest.mock("@/di/container", () => ({ appointmentUseCases: {}, barbershopUseCases: {},
+  notificationUseCases: { requestPermission: async () => true, syncAppointmentReminders: async () => undefined, clearReminders: async () => undefined },
+}));
 
 const BARBEARIA: Barbershop = { id: "b1", name: "Don Corleone", address: "Rua A", phone: "11999990000", avatarUrl: null };
 const pro = (id: string, name: string): Professional => ({ id, barbershopId: "b1", name, email: "", phone: "", specialty: null, avatarUrl: null });
@@ -191,6 +193,16 @@ describe("useAgendamentosViewModel", () => {
 
     await agir(() => result.current[1].reschedule(AGENDADO));
     expect(mockPush).toHaveBeenCalledWith({ pathname: "/agendamento/novo", params: { appointmentId: "a1" } });
+  });
+
+  it("\"Quer agendar outro?\" troca para a aba Início", async () => {
+    const casos = agendamentosFalsos();
+    const { result } = await renderHook(() => useAgendamentosViewModel(casos));
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+    mockNavigate.mockClear();
+    await agir(() => result.current[1].findBarbershop());
+    expect(mockNavigate).toHaveBeenCalledWith("/");
+    expect(mockDismissTo).not.toHaveBeenCalled();
   });
 
   it("erro ao carregar mostra a mensagem do domínio", async () => {

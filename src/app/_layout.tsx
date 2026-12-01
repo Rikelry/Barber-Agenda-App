@@ -38,8 +38,9 @@ const StackComTema = () => {
   );
 };
 
+// O app usa sempre o tema claro (modo escuro desativado).
 const RootLayout = () => (
-  <DesignSystemProvider>
+  <DesignSystemProvider mode="light">
     <StackComTema />
   </DesignSystemProvider>
 );

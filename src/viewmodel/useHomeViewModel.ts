@@ -1,8 +1,8 @@
 import { router, useFocusEffect } from "expo-router";
 import { setStatusBarStyle } from "expo-status-bar";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { appointmentUseCases, authUseCases, homeUseCases, portfolioUseCases } from "@/di/container";
+import { appointmentUseCases, authUseCases, homeUseCases, notificationUseCases, portfolioUseCases } from "@/di/container";
 import type { Appointment } from "@/model/entities/appointment";
 import type { BarbershopHighlight, ServiceCategory } from "@/model/entities/highlight";
 import type { PortfolioPhoto } from "@/model/entities/portfolioPhoto";
@@ -10,6 +10,7 @@ import type { User } from "@/model/entities/user";
 import { DomainError } from "@/model/errors";
 import type { IAppointmentUseCases } from "@/usecase/iAppointmentUseCases";
 import type { IAuthUseCases } from "@/usecase/iAuthUseCases";
+import type { INotificationUseCases } from "@/usecase/iNotificationUseCases";
 import type { IHomeUseCases } from "@/usecase/iHomeUseCases";
 import type { IPortfolioUseCases } from "@/usecase/iPortfolioUseCases";
 
@@ -53,6 +54,7 @@ export function useHomeViewModel(
   auth: IAuthUseCases = authUseCases,
   portfolio: IPortfolioUseCases = portfolioUseCases,
   appointments: IAppointmentUseCases = appointmentUseCases,
+  notifications: INotificationUseCases = notificationUseCases,
 ): [HomeState, HomeActions] {
   const [status, setStatus] = useState<HomeStatus>("loading");
   const [user, setUser] = useState<User | null>(null);
@@ -64,6 +66,12 @@ export function useHomeViewModel(
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const carregou = useRef(false);
 
+  // O Início é a primeira tela que monta ao abrir o app (antes de mandar para o login): pede a
+  // permissão de notificação uma vez; o sistema só mostra o aviso enquanto ainda puder.
+  useEffect(() => {
+    notifications.requestPermission();
+  }, [notifications]);
+
   const carregar = useCallback(() => {
     auth.restoreSession().then((sessao) => {
       // Padrão 1 de 05-padroes.md: sem conta entrada, o app abre no login.
@@ -72,6 +80,8 @@ export function useHomeViewModel(
         return;
       }
       setUser(sessao.user);
+      // Lembretes locais dos horários confirmados; falhar aqui não atrapalha o Início.
+      notifications.syncAppointmentReminders().catch(() => undefined);
       Promise.all([home.getHighlights(), appointments.getNextAppointment()]).then(
         ([destaques, proximo]) => {
           carregou.current = true;
@@ -90,7 +100,7 @@ export function useHomeViewModel(
       // As Inspirações são um extra: com erro, a seção só não aparece.
       portfolio.listInspirations().then(setInspirations, () => setInspirations([]));
     });
-  }, [home, auth, portfolio, appointments]);
+  }, [home, auth, portfolio, appointments, notifications]);
 
   // Recarrega ao voltar para a aba: um agendamento novo ou cancelado aparece sem puxar a tela.
   // O cabeçalho é marrom escuro: ícones claros na barra de status só enquanto o Início está aberto.
