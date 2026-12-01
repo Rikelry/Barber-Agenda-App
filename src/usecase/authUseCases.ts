@@ -117,5 +117,7 @@ export class AuthUseCases implements IAuthUseCases {
   logout(): void {
     this.session.setSession(null);
     void this.storage.save(null);
+    // Sai também da conta Google do aparelho: no próximo "Continuar com Google" a pessoa escolhe a conta.
+    void this.google.signOut().catch(() => undefined);
   }
 }

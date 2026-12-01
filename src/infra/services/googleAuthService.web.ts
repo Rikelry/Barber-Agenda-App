@@ -17,6 +17,7 @@ type ContasGoogle = {
   id: {
     initialize: (config: { client_id: string; callback: (resposta: RespostaCredencial) => void }) => void;
     renderButton: (parent: HTMLElement, options: { type?: string; size?: string; text?: string }) => void;
+    disableAutoSelect: () => void;
   };
 };
 
@@ -102,5 +103,10 @@ export class GoogleAuthService implements IGoogleAuthService {
       };
       botao.click();
     });
+  }
+
+  async signOut(): Promise<void> {
+    // Sem login automático na próxima vez: o Google volta a mostrar as contas.
+    window.google?.accounts?.id.disableAutoSelect();
   }
 }
