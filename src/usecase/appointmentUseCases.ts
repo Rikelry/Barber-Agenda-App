@@ -1,6 +1,8 @@
 import type { AppointmentData, IAppointmentDataSource } from "@/model/datasources/iAppointmentDataSource";
 import type { IBarbershopDataSource } from "@/model/datasources/iBarbershopDataSource";
 import { isActiveStatus, type Appointment } from "@/model/entities/appointment";
+import type { Professional } from "@/model/entities/professional";
+import type { IAuthSessionService } from "@/model/services/iAuthSessionService";
 import { DomainError, ValidationError } from "@/model/errors";
 import type { BookingForm, IAppointmentUseCases, MyAppointments } from "@/usecase/iAppointmentUseCases";
 
@@ -19,7 +21,15 @@ export class AppointmentUseCases implements IAppointmentUseCases {
   constructor(
     private readonly appointments: IAppointmentDataSource,
     private readonly barbershops: IBarbershopDataSource,
+    private readonly session?: IAuthSessionService,
   ) {}
+
+  /** A mesma pessoa é reconhecida pelo e-mail da conta (o backend também recusa). */
+  bookableProfessionals(professionals: Professional[]): Professional[] {
+    const meuEmail = this.session?.getSession()?.user.email.trim().toLowerCase();
+    if (!meuEmail) return professionals;
+    return professionals.filter((p) => p.email.trim().toLowerCase() !== meuEmail);
+  }
 
   /** Acrescenta o nome da barbearia, buscando cada barbearia uma vez só. */
   private async comBarbearia(dados: AppointmentData[]): Promise<Appointment[]> {
