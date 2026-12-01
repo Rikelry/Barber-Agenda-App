@@ -189,7 +189,7 @@ const Perfil = () => {
                     Você vai precisar entrar de novo com e-mail e senha.
                   </Typography>
                   <View style={{ flexDirection: "row", gap: spacing.sm }}>
-                    <Button variant="text" size="small" style={{ flex: 1 }} onPress={actions.dismissLogout}>
+                    <Button variant="outlined" size="small" style={{ flex: 1 }} onPress={actions.dismissLogout}>
                       Cancelar
                     </Button>
                     <Button

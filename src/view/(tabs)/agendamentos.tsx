@@ -1,6 +1,6 @@
 // Meus agendamentos (padrão 7 de 05-padroes.md): abas Próximos e Histórico; nos próximos,
 // Cancelar (contornado em vermelho) e Reagendar (preenchido). Cancelar pede confirmação no
-// próprio card, com Voltar contornado e "Sim, cancelar" preenchido, ambos em vermelho. Quando o barbeiro sugere outro
+// próprio card, com Voltar contornado (padrão) e "Sim, cancelar" preenchido em vermelho. Quando o barbeiro sugere outro
 // horário, o card mostra a sugestão com Aceitar e Recusar.
 
 import { FlatList, View } from "react-native";
@@ -164,10 +164,8 @@ const Agendamentos = () => {
                     Cancelar este agendamento?
                   </Typography>
                   <View style={{ flexDirection: "row", gap: spacing.sm }}>
-                    <Button variant="outlined" size="small" style={{ flex: 1, borderColor: colors.error }} onPress={actions.dismissCancel}>
-                      <Typography variant="labelLarge" color="error">
-                        Voltar
-                      </Typography>
+                    <Button variant="outlined" size="small" style={{ flex: 1 }} onPress={actions.dismissCancel}>
+                      Voltar
                     </Button>
                     <Button
                       variant="filled"
