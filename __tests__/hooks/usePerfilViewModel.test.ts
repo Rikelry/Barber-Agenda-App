@@ -34,6 +34,7 @@ describe("usePerfilViewModel", () => {
       saveProfile: jest.fn(async () => {
         throw new ValidationError({ name: "Informe o nome completo." });
       }),
+      completeProfile: jest.fn(async () => USUARIO),
     };
     const { result } = await renderHook(() => usePerfilViewModel(casos));
     await waitFor(() => expect(result.current[0].status).toBe("content"));
@@ -54,6 +55,7 @@ describe("usePerfilViewModel", () => {
     const casos: jest.Mocked<IProfileUseCases> = {
       getProfile: jest.fn(async () => USUARIO),
       saveProfile: jest.fn(async () => USUARIO),
+      completeProfile: jest.fn(async () => USUARIO),
     };
     const { result } = await renderHook(() => usePerfilViewModel(casos));
     await waitFor(() => expect(result.current[0].status).toBe("content"));
@@ -71,6 +73,7 @@ describe("usePerfilViewModel", () => {
     const casos: jest.Mocked<IProfileUseCases> = {
       getProfile: jest.fn(async () => USUARIO),
       saveProfile: jest.fn(async () => USUARIO),
+      completeProfile: jest.fn(async () => USUARIO),
     };
     const auth = authFalso();
     const { result } = await renderHook(() => usePerfilViewModel(casos, auth));
@@ -101,6 +104,7 @@ describe("usePerfilViewModel", () => {
     const casos: jest.Mocked<IProfileUseCases> = {
       getProfile: jest.fn(async () => USUARIO),
       saveProfile: jest.fn(async () => USUARIO),
+      completeProfile: jest.fn(async () => USUARIO),
     };
     const auth = authFalso();
     auth.getSession.mockReturnValue({ token: "t", user: USUARIO, roles: ["cliente", "profissional", "owner"] });

@@ -30,4 +30,12 @@ describe("ProfileUseCases", () => {
     expect(erro).toBeInstanceOf(ValidationError);
     expect((erro as ValidationError).fields).toEqual({ currentPassword: "A senha atual não confere." });
   });
+
+  it("completar cadastro exige o celular com DDD e mantém o nome da conta Google, mesmo curto", async () => {
+    const casos = new ProfileUseCases(new InMemoryUserDataSource());
+    const erro = (await casos.completeProfile("Jo", "9876").catch((e: unknown) => e)) as ValidationError;
+    expect(erro.fields).toEqual({ phone: "Informe o celular com DDD." });
+    const salvo = await casos.completeProfile("Jo", "(86) 99929-2905");
+    expect(salvo).toMatchObject({ name: "Jo", phone: "86999292905" });
+  });
 });
