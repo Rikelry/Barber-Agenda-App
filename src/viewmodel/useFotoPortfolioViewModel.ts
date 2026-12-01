@@ -11,7 +11,7 @@ export type FotoPortfolioStatus = "loading" | "error" | "content";
 export type FotoPortfolioState = {
   status: FotoPortfolioStatus;
   photo: PortfolioPhoto | null;
-  /** Aberta do "Meu portfólio": mostra Excluir em vez de "Quero este corte". */
+  /** Aberta do "Meu portfólio": mostra Excluir. */
   mine: boolean;
   confirmingRemove: boolean;
   removing: boolean;
@@ -21,7 +21,6 @@ export type FotoPortfolioState = {
 export type FotoPortfolioActions = {
   retry: () => void;
   /** Agenda o serviço da foto com o mesmo profissional; sem serviço, abre a barbearia. */
-  wantThisCut: () => void;
   askRemove: () => void;
   dismissRemove: () => void;
   confirmRemove: () => void;
@@ -66,17 +65,6 @@ export function useFotoPortfolioViewModel(
       retry: () => {
         setStatus("loading");
         carregar();
-      },
-      wantThisCut: () => {
-        if (!photo) return;
-        if (photo.serviceId) {
-          router.push({
-            pathname: "/agendamento/novo",
-            params: { barbershopId: photo.barbershopId, serviceId: photo.serviceId, professionalId: photo.professionalId },
-          });
-        } else {
-          router.push({ pathname: "/barbearia/[id]", params: { id: photo.barbershopId } });
-        }
       },
       askRemove: () => setConfirmingRemove(true),
       dismissRemove: () => setConfirmingRemove(false),

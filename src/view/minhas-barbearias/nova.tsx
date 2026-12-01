@@ -14,6 +14,8 @@ import { useNovaBarbeariaViewModel } from "@/viewmodel/useNovaBarbeariaViewModel
 const NovaBarbearia = () => {
   const [state, actions] = useNovaBarbeariaViewModel();
   const { theme } = useDesignSystem();
+  // Botão comum do Material 3: cantos totalmente arredondados (pílula).
+  const pilula = { borderRadius: theme.shapes.full };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
@@ -26,7 +28,7 @@ const NovaBarbearia = () => {
                 {state.errorMessage}
               </Typography>
             ) : null}
-            <Button variant="filled" size="medium" fullWidth onPress={actions.submit} disabled={state.saving}>
+            <Button variant="filled" size="medium" fullWidth onPress={actions.submit} disabled={state.saving} style={pilula}>
               {state.saving ? "Criando..." : "Criar barbearia"}
             </Button>
           </>
