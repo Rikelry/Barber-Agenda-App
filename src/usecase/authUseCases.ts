@@ -44,6 +44,11 @@ export class AuthUseCases implements IAuthUseCases {
     return this.session.getSession();
   }
 
+  needsProfileCompletion(): boolean {
+    const sessao = this.session.getSession();
+    return sessao !== null && onlyDigits(sessao.user.phone ?? "").length < 10;
+  }
+
   async restoreSession(): Promise<Session | null> {
     const atual = this.session.getSession();
     if (atual) return atual;

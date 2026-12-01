@@ -38,4 +38,11 @@ export class ProfileUseCases implements IProfileUseCases {
     }
     return this.dataSource.updateProfile({ name: form.name.trim(), phone: digits(form.phone) });
   }
+
+  async completeProfile(name: string, phone: string): Promise<User> {
+    // Só o celular é obrigatório aqui: o nome vem da conta Google como está.
+    const erroTelefone = validateProfile({ name: "nome válido", phone, currentPassword: "", newPassword: "" }).phone;
+    if (erroTelefone) throw new ValidationError<ProfileField>({ phone: erroTelefone });
+    return this.dataSource.updateProfile({ name: name.trim(), phone: digits(phone) });
+  }
 }

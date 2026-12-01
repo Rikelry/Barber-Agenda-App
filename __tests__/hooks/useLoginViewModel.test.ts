@@ -66,6 +66,14 @@ describe("useLoginViewModel", () => {
     expect(auth.loginWithGoogle).toHaveBeenCalledTimes(2);
   });
 
+  it("primeiro login com Google (conta sem telefone) abre o completar cadastro", async () => {
+    const auth = authFalso();
+    auth.needsProfileCompletion.mockReturnValue(true);
+    const { result } = await renderHook(() => useLoginViewModel(auth));
+    await agir(() => result.current[1].loginWithGoogle());
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/completar-cadastro"));
+  });
+
   it("o sheet começa recolhido, expande, abre o e-mail, volta limpando os erros e recolhe", async () => {
     const auth = authFalso();
     auth.login.mockRejectedValueOnce(new ValidationError({ email: "Informe um e-mail válido." }));
