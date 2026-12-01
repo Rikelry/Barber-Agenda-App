@@ -12,6 +12,7 @@ Origem no sistema base: Material 3, Lists (item de duas linhas) e Cards, organiz
 | MINHA BARBEARIA | papel `owner` | cartão da barbearia + Informações da barbearia, Horário de funcionamento, Profissionais, Serviços |
 | MINHA BARBEARIA (convite) | quem não é dono | Cadastrar minha barbearia |
 | Sair da conta | todos | item destrutivo, separado por divisor, com confirmação |
+| Excluir conta | todos | item destrutivo (ícone de lixeira) abaixo de Sair, com confirmação no próprio cartão: avisa que os dados pessoais são apagados e os horários futuros cancelados (para o dono, que a barbearia sai do app); "Excluir" preenchido em `color.error`, Cancelar contornado. Exigência das lojas de apps. |
 
 - **Onde a visibilidade é decidida:** nos papéis da sessão (`roles`), relidos sempre que a tela volta a aparecer.
 - **O que fica fora do Perfil:** trocar senha e a agenda. A agenda é a aba Trabalho, e a do dono fica na aba Gestão.

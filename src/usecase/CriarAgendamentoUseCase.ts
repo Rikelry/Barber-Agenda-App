@@ -40,7 +40,7 @@ export class CriarAgendamentoUseCase implements ICriarAgendamentoUseCase {
 
     const profissional = await this.profissionalRepository.buscarPorIdGlobal(dados.professionalId)
 
-    if (!profissional) {
+    if (!profissional || profissional.deletedAt) {
       throw new AppError('Profissional não encontrado.', 404, 'PROFESSIONAL_NOT_FOUND')
     }
 
