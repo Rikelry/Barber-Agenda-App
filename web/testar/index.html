@@ -3,233 +3,355 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#39200F" />
+  <meta name="theme-color" content="#27100A" />
   <title>Teste o Barber Agenda</title>
-  <meta name="description" content="Seja um dos primeiros a testar o Barber Agenda: agende seu corte em poucos toques." />
-  <meta property="og:title" content="Teste o Barber Agenda antes de todo mundo" />
-  <meta property="og:description" content="Entre no grupo de testes e instale o app pela Play Store." />
-  <meta property="og:image" content="https://barber-agenda-senha.vercel.app/testar/icone.png" />
+  <meta name="description" content="Ajude a lançar o Barber Agenda: entre no teste fechado e marque seu corte pelo app antes de todo mundo." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Ajude a lançar o Barber Agenda" />
+  <meta property="og:description" content="Faltam testadores para o app chegar à Play Store. Leva 2 minutos." />
+  <meta property="og:image" content="https://barber-agenda-senha.vercel.app/testar/img/corte-1200.jpg" />
   <link rel="icon" href="/testar/icone.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="preload" as="image" href="/testar/img/corte-720.jpg" imagesrcset="/testar/img/corte-720.jpg 720w, /testar/img/corte-1200.jpg 1200w" imagesizes="(min-width: 1024px) 48vw, 100vw" />
   <style>
-    /* Cores do app (src/view/theme.ts, esquema claro). */
+    /*
+      Uma página só, três composições:
+      - até 599px (celular): foto em cima e um bottom sheet com as etapas;
+      - 600 a 1023px (tablet): igual ao celular, com o sheet mais largo e centralizado;
+        a partir de 840px, duas colunas como no computador;
+      - a partir de 1024px (computador): apresentação sobre a foto à esquerda (48%) e a
+        participação à direita, em fundo bege, centralizada na altura.
+      Cores, raios e estados seguem o app (src/view/theme.ts, Material 3).
+    */
     :root {
-      --primary: #39200F;
-      --on-primary: #FFFFFF;
-      --secondary: #603514;
-      --background: #FFF8F1;
-      --surface-container: #F8E9DC;
-      --secondary-container: #EBD0B7;
-      --on-surface: #392719;
-      --on-surface-variant: #79583F;
-      --outline-variant: #E2D2C4;
-      --success: #198344;
-      --beige: #EBD0B7;
+      --cafe: #39200F;
+      --fundo-escuro: #27100A;
+      --couro: #8A5A35;
+      --bege: #EBD0B7;
+      --creme: #FFF8F1;
+      --cartao: #F8E9DC;          /* surface-container */
+      --texto: #392719;           /* on-surface */
+      --texto-suave: #79583F;     /* on-surface-variant */
+      --linha: #E2CDBA;           /* outline-variant */
+      --feito: #198344;
+      --display: "Big Shoulders Display", "Arial Narrow", sans-serif;
+      --corpo: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --gutter: clamp(16px, 4.5vw, 40px);
+      --raio-sheet: 28px;         /* extra-large */
+      --raio-cartao: 16px;        /* large */
     }
     * { box-sizing: border-box; }
     html, body { margin: 0; }
     body {
-      font-family: Roboto, "Segoe UI", system-ui, -apple-system, sans-serif;
-      color: var(--on-surface);
-      background: var(--background);
+      font-family: var(--corpo);
+      font-size: 16px;
+      line-height: 1.5;
+      color: var(--texto);
+      background: var(--fundo-escuro);
       -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
     }
+    img { display: block; max-width: 100%; }
     a { color: inherit; }
 
-    /* Topo marrom com os arcos do cabeçalho do app. */
-    .topo {
+    /* ---------- Estrutura ---------- */
+    .pagina { min-height: 100svh; display: flex; flex-direction: column; }
+
+    .apresentacao {
       position: relative;
-      overflow: hidden;
-      background: var(--primary) url("/arcos.svg") no-repeat right -40px top -20px / 120% auto;
-      color: var(--on-primary);
-      padding: calc(32px + env(safe-area-inset-top)) 16px 96px;
+      isolation: isolate;
+      min-height: clamp(460px, 68svh, 640px);
+      display: flex;
+      flex-direction: column;
+      color: var(--creme);
+      padding: calc(20px + env(safe-area-inset-top)) var(--gutter) calc(var(--raio-sheet) + 28px);
     }
-    .topo .conteudo { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
-    .marca { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 20px; }
-    .marca img { width: 48px; height: 48px; border-radius: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.35); }
-    .selo {
-      align-self: flex-start;
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 6px 14px; border-radius: 999px;
-      background: rgba(235, 208, 183, .16); color: var(--beige);
-      font-size: 13px; font-weight: 600; letter-spacing: .02em;
+    .apresentacao picture, .apresentacao picture img {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; object-position: 38% 28%;
+      z-index: -2;
     }
-    .selo::before { content: ""; width: 8px; height: 8px; border-radius: 999px; background: #6FD39A; }
-    h1 { margin: 0; font-size: clamp(30px, 8vw, 44px); line-height: 1.12; font-weight: 800; letter-spacing: -.01em; }
-    h1 span { color: var(--beige); }
-    .topo p { margin: 0; font-size: 17px; line-height: 1.5; color: rgba(255,255,255,.82); max-width: 460px; }
+    .apresentacao::after {
+      content: ""; position: absolute; inset: 0; z-index: -1;
+      background:
+        linear-gradient(180deg, rgba(39,16,10,.6) 0%, rgba(39,16,10,0) 26%),
+        linear-gradient(0deg, rgba(39,16,10,.95) 0%, rgba(39,16,10,.7) 40%, rgba(39,16,10,0) 78%);
+    }
+    .marca { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 17px; }
+    .marca img { width: 44px; height: 44px; border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+    .chamada { margin-top: auto; max-width: 34rem; }
+    h1 {
+      font-family: var(--display); font-weight: 800;
+      font-size: clamp(46px, 12.5vw, 92px);
+      line-height: .92; letter-spacing: .005em;
+      margin: 0 0 14px;
+      text-wrap: balance;
+      overflow-wrap: break-word;
+    }
+    .chamada p { margin: 0; font-size: clamp(16px, 1.1vw + 12px, 19px); line-height: 1.55; color: rgba(255,248,241,.86); max-width: 32em; }
 
-    /* Cartão que sobe por cima do topo, como o sheet do login. */
-    main { max-width: 560px; margin: -64px auto 0; padding: 0 16px 48px; position: relative; }
-    .cartao {
-      background: var(--background);
-      border-radius: 28px;
-      padding: 24px 20px;
-      box-shadow: 0 12px 40px rgba(57, 32, 15, .18);
+    /* Bottom sheet: sobe por cima da foto no celular. */
+    .participacao {
+      position: relative;
+      margin-top: calc(-1 * var(--raio-sheet));
+      background: var(--creme);
+      border-radius: var(--raio-sheet) var(--raio-sheet) 0 0;
+      padding: 12px var(--gutter) calc(32px + env(safe-area-inset-bottom));
+      flex: 1;
     }
-    .cartao h2 { margin: 0 0 4px; font-size: 20px; line-height: 28px; }
-    .cartao > p { margin: 0 0 20px; color: var(--on-surface-variant); font-size: 15px; line-height: 22px; }
+    .alca { width: 32px; height: 4px; border-radius: 999px; background: var(--texto-suave); opacity: .4; margin: 0 auto 20px; }
+    .conteudo { width: 100%; max-width: 560px; margin-inline: auto; }
 
-    ol.passos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; counter-reset: passo; }
-    .passo {
-      counter-increment: passo;
-      display: grid; grid-template-columns: 44px 1fr; gap: 14px;
-      padding: 16px; border-radius: 20px;
-      background: var(--surface-container);
+    h2 {
+      font-family: var(--display); font-weight: 800;
+      font-size: clamp(34px, 7vw, 48px); line-height: 1;
+      margin: 0 0 8px; color: var(--cafe);
     }
-    .passo::before {
-      content: counter(passo);
-      width: 44px; height: 44px; border-radius: 999px;
+    .explica { margin: 0 0 22px; color: var(--texto-suave); font-size: 16px; }
+
+    /* ---------- Etapas (cards do Material 3) ---------- */
+    ol.etapas { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; counter-reset: etapa; }
+    .etapa {
+      counter-increment: etapa;
+      position: relative;
+      display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 14px;
+      padding: 18px 18px 18px 16px;
+      background: var(--cartao);
+      border-radius: var(--raio-cartao);
+      transition: background-color .2s ease;
+    }
+    .etapa::before {
+      content: counter(etapa);
+      grid-row: 1 / span 3;
+      width: 44px; height: 44px; border-radius: 50%;
       display: grid; place-items: center;
-      background: var(--primary); color: var(--on-primary);
-      font-weight: 700; font-size: 18px;
+      background: var(--cafe); color: var(--creme);
+      font: 800 22px/1 var(--display);
+      transition: background-color .2s ease;
     }
-    .passo h3 { margin: 2px 0 4px; font-size: 16px; line-height: 22px; }
-    .passo p { margin: 0 0 12px; font-size: 14px; line-height: 20px; color: var(--on-surface-variant); }
-    .passo.feito { background: #E3F2E8; }
-    .passo.feito::before { content: "✓"; background: var(--success); }
+    .etapa h3 { margin: 2px 0 4px; font-size: 17px; line-height: 1.3; }
+    .etapa p { margin: 0 0 14px; font-size: 15px; color: var(--texto-suave); }
+    .etapa.feita { background: #E4F1E8; }
+    .etapa.feita::before { content: "✓"; background: var(--feito); font: 700 20px/1 var(--corpo); }
 
+    /* No canto de baixo, na altura do botão: não disputa espaço com o título. */
+    .carimbo {
+      position: absolute; right: 16px; bottom: 22px;
+      padding: 5px 10px; border: 2.5px solid var(--feito); border-radius: 8px;
+      color: var(--feito); font: 800 18px/1 var(--display); letter-spacing: .05em;
+      transform: rotate(-8deg) scale(1.5); opacity: 0; pointer-events: none;
+      transition: opacity .18s ease, transform .3s cubic-bezier(.2,1.6,.4,1);
+    }
+    .etapa.feita .carimbo { opacity: .95; transform: rotate(-8deg) scale(1); }
+
+    /* Botão filled do M3: 48dp, cantos totalmente arredondados, camada de estado. */
     .botao {
+      position: relative; overflow: hidden;
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      min-height: 48px; padding: 0 22px; border-radius: 999px;
-      background: var(--primary); color: var(--on-primary);
-      font-size: 15px; font-weight: 600; text-decoration: none;
-      transition: transform .12s ease, box-shadow .12s ease;
+      min-height: 48px; padding: 0 24px; border-radius: 999px;
+      background: var(--cafe); color: var(--creme);
+      font: 600 15px/1.2 var(--corpo); text-decoration: none; white-space: nowrap;
+      justify-self: start;
+      transition: box-shadow .15s ease;
     }
-    .botao:hover { box-shadow: 0 2px 8px rgba(57, 32, 15, .35); }
-    .botao:active { transform: scale(.98); }
-    .botao:focus-visible { outline: 3px solid var(--secondary); outline-offset: 3px; }
-    .botao.contornado { background: transparent; color: var(--primary); border: 1px solid var(--primary); }
+    .botao::after { content: ""; position: absolute; inset: 0; background: currentColor; opacity: 0; transition: opacity .15s ease; }
+    .botao:hover { box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+    .botao:hover::after { opacity: .08; }
+    .botao:active::after { opacity: .12; }
+    .botao:focus-visible { outline: 3px solid var(--couro); outline-offset: 3px; }
     .botao svg { width: 18px; height: 18px; flex: none; }
-
-    .aviso {
-      margin-top: 16px; padding: 14px 16px; border-radius: 16px;
-      background: var(--secondary-container); color: var(--on-surface);
-      font-size: 14px; line-height: 20px;
-      display: grid; grid-template-columns: 22px 1fr; gap: 10px;
+    @media (max-width: 599px) {
+      .etapa .botao { justify-self: stretch; }
+      /* Com o botão na largura toda, o carimbo vai para o canto de cima do card. */
+      .carimbo { bottom: auto; top: 14px; }
+      .etapa h3 { padding-right: 76px; }
+      .etapa:not(.feita) h3 { padding-right: 0; }
     }
-    .aviso strong { display: block; margin-bottom: 2px; }
 
-    .recursos { margin-top: 28px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    .recurso { padding: 14px; border-radius: 16px; border: 1px solid var(--outline-variant); background: #FFFDFB; }
-    .recurso b { display: block; font-size: 14px; margin: 6px 0 2px; }
-    .recurso span { font-size: 13px; line-height: 18px; color: var(--on-surface-variant); }
-    .recurso i { font-style: normal; font-size: 22px; }
+    .prazo {
+      margin-top: 16px;
+      display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center;
+      padding: 16px 18px; border-radius: var(--raio-cartao);
+      background: var(--bege); font-size: 15px;
+    }
+    .prazo .dias { font: 800 46px/.85 var(--display); color: var(--cafe); }
+    .prazo b { display: block; font-size: 16px; }
 
-    details { margin-top: 10px; border-radius: 16px; background: var(--surface-container); padding: 0 16px; }
-    details + details { margin-top: 8px; }
-    summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; font-weight: 600; font-size: 15px; list-style: none; }
+    .duvidas { margin-top: 28px; }
+    .duvidas h3 { font-size: 16px; margin: 0 0 4px; }
+    details { border-bottom: 1px solid var(--linha); }
+    summary {
+      cursor: pointer; list-style: none;
+      min-height: 52px; display: flex; align-items: center; gap: 16px;
+      font-weight: 600; font-size: 15px;
+    }
     summary::-webkit-details-marker { display: none; }
-    summary::after { content: "+"; margin-left: auto; font-size: 20px; color: var(--on-surface-variant); }
-    details[open] summary::after { content: "−"; }
-    details p { margin: 0 0 14px; font-size: 14px; line-height: 20px; color: var(--on-surface-variant); }
-    h2.secao { margin: 32px 0 4px; font-size: 18px; }
+    summary::after {
+      content: ""; margin-left: auto; width: 10px; height: 10px; flex: none;
+      border-right: 2px solid var(--couro); border-bottom: 2px solid var(--couro);
+      transform: rotate(45deg) translateY(-3px); transition: transform .2s ease;
+    }
+    details[open] summary::after { transform: rotate(-135deg) translateY(-3px); }
+    summary:focus-visible { outline: 3px solid var(--couro); outline-offset: 3px; border-radius: 6px; }
+    details p { margin: 0 0 16px; color: var(--texto-suave); font-size: 15px; }
 
-    footer { text-align: center; font-size: 13px; color: var(--on-surface-variant); padding: 8px 16px 32px; }
-    footer a { font-weight: 600; }
+    .rodape { margin-top: 28px; font-size: 13px; color: var(--texto-suave); }
+    .rodape .links { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-bottom: 8px; }
+    .rodape .links a { font-weight: 600; color: var(--cafe); min-height: 32px; display: inline-flex; align-items: center; }
+    .rodape .creditos { font-size: 12px; margin: 0; opacity: .85; }
 
+    /* ---------- Tablet: sheet centralizado ---------- */
+    @media (min-width: 600px) {
+      .apresentacao { min-height: clamp(520px, 60svh, 680px); }
+      .participacao { padding-top: 14px; }
+      .etapa { padding: 20px 22px 20px 18px; }
+      /* Mesma margem esquerda do título sobre a foto. */
+      .conteudo { max-width: 640px; margin-inline: 0; }
+      .alca { margin-left: calc(50vw - var(--gutter) - 16px); }
+    }
+
+    /* ---------- Duas colunas: tablet largo e computador ---------- */
+    @media (min-width: 840px) {
+      body { background: var(--creme); }
+      .pagina { flex-direction: row; min-height: 100vh; }
+      .apresentacao {
+        position: sticky; top: 0;
+        flex: 0 0 48%;
+        height: 100vh; min-height: 560px;
+        padding: clamp(28px, 4vw, 56px);
+      }
+      .apresentacao::after {
+        background:
+          linear-gradient(180deg, rgba(39,16,10,.55) 0%, rgba(39,16,10,0) 24%),
+          linear-gradient(0deg, rgba(39,16,10,.94) 0%, rgba(39,16,10,.6) 45%, rgba(39,16,10,.15) 100%);
+      }
+      h1 { font-size: clamp(56px, 6.4vw, 104px); }
+      .participacao {
+        flex: 1;
+        margin-top: 0; border-radius: 0;
+        display: flex; align-items: center;
+        padding: clamp(40px, 6vh, 72px) clamp(28px, 5vw, 80px);
+        min-height: 100vh;
+      }
+      .alca { display: none; }
+      .conteudo { max-width: 540px; margin: 0 auto; }
+      .etapa .botao { justify-self: start; }
+      /* Mais compacto lado a lado, para as três etapas e o aviso caberem numa tela de notebook. */
+      h2 { font-size: clamp(36px, 3.4vw, 52px); }
+      .explica { margin-bottom: 18px; }
+      ol.etapas { gap: 10px; }
+      .etapa { padding: 16px 18px 16px 16px; }
+      .etapa p { margin-bottom: 10px; }
+      .prazo { margin-top: 12px; padding: 14px 18px; }
+    }
+    @media (min-width: 1440px) {
+      .apresentacao { flex-basis: 50%; }
+      .conteudo { max-width: 580px; }
+    }
+
+    /* Entrada única ao abrir a página. */
     @media (prefers-reduced-motion: no-preference) {
-      .cartao { animation: subir .5s cubic-bezier(.2,.8,.2,1) both; }
-      @keyframes subir { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+      .chamada > *, .conteudo > * { animation: entrar .7s cubic-bezier(.2,.8,.2,1) both; }
+      .chamada > :nth-child(2) { animation-delay: .08s; }
+      .conteudo > :nth-child(2) { animation-delay: .12s; }
+      .conteudo > :nth-child(3) { animation-delay: .18s; }
+      .conteudo > :nth-child(n+4) { animation-delay: .24s; }
+      @keyframes entrar { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .carimbo, .etapa, .etapa::before, .botao, .botao::after { transition: none; }
     }
   </style>
 </head>
 <body>
-  <header class="topo">
-    <div class="conteudo">
-      <div class="marca"><img src="/testar/icone.png" alt="" width="48" height="48" />Barber Agenda</div>
-      <span class="selo">Teste fechado aberto</span>
-      <h1>Teste o app <span>antes de todo mundo.</span></h1>
-      <p>Agende seu corte em poucos toques, receba lembretes e ajude a gente a deixar o Barber Agenda pronto para a Play Store.</p>
-    </div>
-  </header>
+  <div class="pagina">
+    <header class="apresentacao">
+      <picture>
+        <img src="/testar/img/corte-720.jpg" srcset="/testar/img/corte-720.jpg 720w, /testar/img/corte-1200.jpg 1200w" sizes="(min-width: 840px) 48vw, 100vw" width="1200" height="1798" alt="Barbeiro acertando um corte com pente e máquina" fetchpriority="high" />
+      </picture>
+      <div class="marca"><img src="/testar/icone.png" alt="" width="44" height="44" />Barber Agenda</div>
+      <div class="chamada">
+        <h1>Ajude a lançar o Barber Agenda</h1>
+        <p>O app de marcar horário na barbearia está quase na Play Store. Para chegar lá, ele precisa de gente de verdade testando por 14 dias. É grátis e leva 2 minutos.</p>
+      </div>
+    </header>
 
-  <main>
-    <section class="cartao" aria-labelledby="como">
-      <h2 id="como">Como participar</h2>
-      <p>Leva 2 minutos. Use no celular Android, com a mesma conta Google da Play Store.</p>
+    <main class="participacao" aria-labelledby="titulo">
+      <div class="conteudo">
+        <div class="alca" aria-hidden="true"></div>
+        <h2 id="titulo">Como participar</h2>
+        <p class="explica">Faça as três etapas no celular Android, com a mesma conta Google da Play Store.</p>
 
-      <ol class="passos">
-        <li class="passo" id="passo-grupo">
-          <div>
+        <ol class="etapas">
+          <li class="etapa" id="etapa-grupo">
+            <span class="carimbo" aria-hidden="true">FEITO</span>
             <h3>Entre no grupo de testes</h3>
-            <p>Toque abaixo e depois em <b>“Participar do grupo”</b>. É o que libera o app para a sua conta.</p>
-            <a class="botao" href="https://groups.google.com/g/barberagenda" target="_blank" rel="noopener" data-passo="passo-grupo">
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 11a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm-8 0a3 3 0 1 0-3-3 3 3 0 0 0 3 3Zm8 2c-2.7 0-8 1.3-8 4v3h16v-3c0-2.7-5.3-4-8-4Zm-8 0c-.3 0-.7 0-1.1.1A4.7 4.7 0 0 1 9 17v3H1v-3c0-2.2 4.6-4 7-4Z"/></svg>
-              Entrar no grupo
-            </a>
-          </div>
-        </li>
-        <li class="passo" id="passo-testador">
-          <div>
-            <h3>Vire testador</h3>
-            <p>Na página do Google Play, toque em <b>“Tornar-se testador”</b>.</p>
-            <a class="botao" href="https://play.google.com/apps/testing/br.com.barberagenda" target="_blank" rel="noopener" data-passo="passo-testador">
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm-1.5 14.5-4-4 1.4-1.4 2.6 2.6 6.1-6.1 1.4 1.4Z"/></svg>
-              Tornar-se testador
-            </a>
-          </div>
-        </li>
-        <li class="passo" id="passo-instalar">
-          <div>
+            <p>Toque no botão e depois em “Participar do grupo”. É isso que libera o app para a sua conta.</p>
+            <a class="botao" href="https://groups.google.com/g/barberagenda" target="_blank" rel="noopener" data-etapa="etapa-grupo">Entrar no grupo</a>
+          </li>
+          <li class="etapa" id="etapa-testador">
+            <span class="carimbo" aria-hidden="true">FEITO</span>
+            <h3>Torne-se testador no Google Play</h3>
+            <p>Na página que abrir, toque em “Tornar-se testador”.</p>
+            <a class="botao" href="https://play.google.com/apps/testing/br.com.barberagenda" target="_blank" rel="noopener" data-etapa="etapa-testador">Tornar-se testador</a>
+          </li>
+          <li class="etapa" id="etapa-instalar">
+            <span class="carimbo" aria-hidden="true">FEITO</span>
             <h3>Instale pela Play Store</h3>
-            <p>Depois de virar testador, o app aparece para você na Play Store. Pode levar alguns minutos.</p>
-            <a class="botao contornado" href="https://play.google.com/store/apps/details?id=br.com.barberagenda" target="_blank" rel="noopener" data-passo="passo-instalar">
+            <p>O app aparece para você em alguns minutos. Instale, entre com sua conta e marque um horário.</p>
+            <a class="botao" href="https://play.google.com/store/apps/details?id=br.com.barberagenda" target="_blank" rel="noopener" data-etapa="etapa-instalar">
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.6 2.3 13.4 12l-9.8 9.7a1.3 1.3 0 0 1-.6-1.1V3.4a1.3 1.3 0 0 1 .6-1.1Zm11 8.5 2.6-2.6-11-6.3Zm0 2.4-8.4 8.9 11-6.3Zm3.8-3.9 2.7 1.5a1.3 1.3 0 0 1 0 2.3l-2.7 1.5-2.8-2.6Z"/></svg>
               Abrir na Play Store
             </a>
+          </li>
+        </ol>
+
+        <div class="prazo" role="note">
+          <span class="dias" aria-hidden="true">14</span>
+          <div><b>O teste dura 14 dias</b>O Google só libera o app para todo mundo depois desse período. Não saia do grupo nem do teste até lá, e abra o app de vez em quando.</div>
+        </div>
+
+        <section class="duvidas" aria-label="Dúvidas">
+          <details>
+            <summary>Tenho iPhone. Consigo testar?</summary>
+            <p>Por enquanto o teste é só para Android, pela Play Store.</p>
+          </details>
+          <details>
+            <summary>Fiz as etapas e não achei o app</summary>
+            <p>Confira se usou a mesma conta Google que está no celular nas duas primeiras etapas. Espere alguns minutos e toque em “Abrir na Play Store” de novo.</p>
+          </details>
+          <details>
+            <summary>Achei um problema. Como aviso?</summary>
+            <p>Mande um print e uma frase do que aconteceu para <a href="mailto:barberagenda@gmail.com?subject=Feedback%20do%20teste">barberagenda@gmail.com</a>.</p>
+          </details>
+        </section>
+
+        <footer class="rodape">
+          <div class="links">
+            <a href="/privacidade">Privacidade</a>
+            <a href="/termos">Termos de Uso</a>
           </div>
-        </li>
-      </ol>
-
-      <div class="aviso" role="note">
-        <span aria-hidden="true">⏳</span>
-        <div><strong>Fique 14 dias no teste</strong>O Google só libera o app para todo mundo depois de 14 dias de teste. Não saia do grupo nem do teste até lá, e abra o app de vez em quando.</div>
+          <p class="creditos">Foto: <a href="https://commons.wikimedia.org/wiki/File:Barber_cutting_hair_with_comb._Back_view_of_young_man_in_barber_shop.jpg">Nenad Stojkovic</a>, <a href="https://creativecommons.org/licenses/by/2.0">CC BY 2.0</a>, recortada.</p>
+        </footer>
       </div>
-
-      <div class="recursos" aria-label="O que testar">
-        <div class="recurso"><i aria-hidden="true">✂️</i><b>Agendar</b><span>Escolha barbearia, serviço e horário.</span></div>
-        <div class="recurso"><i aria-hidden="true">🔔</i><b>Lembretes</b><span>Aviso 1 hora antes do horário.</span></div>
-        <div class="recurso"><i aria-hidden="true">📅</i><b>Remarcar</b><span>Mude ou cancele pelo app.</span></div>
-        <div class="recurso"><i aria-hidden="true">💈</i><b>Para barbearias</b><span>Agenda, equipe e serviços.</span></div>
-      </div>
-    </section>
-
-    <h2 class="secao">Dúvidas</h2>
-    <details>
-      <summary>Preciso pagar alguma coisa?</summary>
-      <p>Não. O app é gratuito e não pede cartão: o corte é pago direto na barbearia.</p>
-    </details>
-    <details>
-      <summary>Tenho iPhone. Consigo testar?</summary>
-      <p>Por enquanto o teste é só para Android, pela Play Store.</p>
-    </details>
-    <details>
-      <summary>O app não aparece na Play Store</summary>
-      <p>Confira se você fez os passos 1 e 2 com a mesma conta Google que está no celular. Depois espere alguns minutos e abra o link do passo 3 de novo.</p>
-    </details>
-    <details>
-      <summary>Achei um problema. Como aviso?</summary>
-      <p>Escreva para <a href="mailto:barberagenda@gmail.com?subject=Feedback%20do%20teste">barberagenda@gmail.com</a> ou use “Enviar feedback” na página do app na Play Store. Print da tela ajuda muito!</p>
-    </details>
-  </main>
-
-  <footer>
-    Barber Agenda · <a href="/privacidade">Privacidade</a> · <a href="/termos">Termos</a>
-  </footer>
+    </main>
+  </div>
 
   <script>
-    // Marca o passo como feito quando a pessoa toca no botão (só neste aparelho).
-    const chave = "barberagenda-teste-passos";
-    let feitos = [];
-    try { feitos = JSON.parse(localStorage.getItem(chave) || "[]"); } catch {}
-    const marcar = (id) => document.getElementById(id)?.classList.add("feito");
-    feitos.forEach(marcar);
-    document.querySelectorAll("[data-passo]").forEach((botao) =>
+    // Carimba a etapa quando a pessoa toca no botão (fica salvo só neste aparelho).
+    const chave = "barberagenda-teste-etapas";
+    let feitas = [];
+    try { feitas = JSON.parse(localStorage.getItem(chave) || "[]"); } catch {}
+    const carimbar = (id) => document.getElementById(id)?.classList.add("feita");
+    feitas.forEach(carimbar);
+    document.querySelectorAll("[data-etapa]").forEach((botao) =>
       botao.addEventListener("click", () => {
-        const id = botao.dataset.passo;
-        marcar(id);
-        if (!feitos.includes(id)) feitos.push(id);
-        try { localStorage.setItem(chave, JSON.stringify(feitos)); } catch {}
+        const id = botao.dataset.etapa;
+        carimbar(id);
+        if (!feitas.includes(id)) feitas.push(id);
+        try { localStorage.setItem(chave, JSON.stringify(feitas)); } catch {}
       }),
     );
   </script>
