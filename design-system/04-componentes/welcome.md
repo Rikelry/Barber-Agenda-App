@@ -16,7 +16,7 @@ Origem no sistema base: Material 3, bottom sheet (fixo e retrátil), botões e c
 2. **Topo:** só o nome "Barber Agenda", em `headlineMedium` 700 e `overlay.onScrim` (`#FFFFFF`), sem logo.
 3. **Boas-vindas:** "Sua barbearia, sua agenda, seu tempo." em `displaySmall` 700 e a descrição em `bodyLarge`, as duas em `overlay.onScrim`.
 4. **Sheet retrátil, no tema claro:** segue o tema claro fixo do app. Tem fundo `surface` (`#FFF8F1`), cantos superiores `shapes.extraLargeTop` (28 dp), alça de 32 × 4 dp em `onSurfaceVariant` a `state.disabledContent` com área de toque de 48 dp e padding de 24 dp. Ao expandir, recolher ou trocar para o formulário, a altura do sheet anima suavemente (`motion.duration.medium3`, easing `emphasizedDecelerate`) e a alça acompanha o gesto de arrasto com retorno elástico (`motion.spring.snappy`).
-5. **Recolhido (estado inicial):** só o botão preenchido **Entrar**.
+5. **Recolhido (estado inicial):** o sheet fica invisível (sem fundo `surface` nem alça) e só o botão preenchido **Entrar** aparece sobre a foto, com margens laterais de 16 dp (`spacing.lg`). Mudança de 04/12/26.
 6. **Expandido, exatamente duas opções:**
    - **Continuar com Google:** botão contornado, com o "G" oficial do Google com 20 dp (`assets/images/login/google-g.svg`).
    - **Entrar com e-mail:** botão preenchido com o ícone `mail`.
@@ -29,8 +29,8 @@ Origem no sistema base: Material 3, bottom sheet (fixo e retrátil), botões e c
 
 | Estado | Aparência (tokens) | Comportamento | Acessibilidade |
 | --- | --- | --- | --- |
-| Padrão (recolhido) | Sheet só com "Entrar" | Ao abrir, a frase aparece (opacidade e 16 dp de subida) e o sheet sobe 160 dp (`motion.duration.long4`, easing `emphasizedDecelerate`) | "Entrar" com dica "Mostra as opções de entrar" |
-| Expandido | Título, descrição e as duas opções | Tocar em "Entrar", tocar na alça ou arrastá-la para cima expande com transição suave de altura (`motion.duration.medium3`); arrastar acompanha o dedo e retorna com `motion.spring.snappy`; arrastar para baixo (mais de 48 dp), tocar na alça ou tocar fora do sheet recolhe | Alça é botão ("Mostrar as opções de entrar" / "Recolher") |
+| Padrão (recolhido) | Sem fundo nem alça: só "Entrar" sobre a foto | Ao abrir, a frase aparece (opacidade e 16 dp de subida) e o sheet sobe 160 dp (`motion.duration.long4`, easing `emphasizedDecelerate`) | "Entrar" com dica "Mostra as opções de entrar" |
+| Expandido | Título, descrição e as duas opções | Tocar em "Entrar" expande com transição suave de altura (`motion.duration.medium3`); arrastar acompanha o dedo e retorna com `motion.spring.snappy`; arrastar para baixo (mais de 48 dp), tocar na alça ou tocar fora do sheet recolhe | Alça é botão ("Mostrar as opções de entrar" / "Recolher") |
 | Hover | Não se aplica em toque | — | — |
 | Pressionado | Ripple dos botões | — | — |
 | Foco | Camada de foco dos botões; borda de foco do campo de texto | — | Ordem: topo, alça, opções, campos |

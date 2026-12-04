@@ -62,6 +62,10 @@ export class HttpPortfolioDataSource implements IPortfolioDataSource {
   }
 
   async remove(id: string): Promise<void> {
-    await this.api.delete(`/portfolio/me/${segment(id)}`);
+    await this.api.delete(`/portfolio/${segment(id)}`);
+  }
+
+  async report(id: string, reason: string | null): Promise<void> {
+    await this.api.post(`/portfolio/${segment(id)}/denuncia`, { motivo: reason });
   }
 }

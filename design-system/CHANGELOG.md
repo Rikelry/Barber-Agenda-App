@@ -117,3 +117,19 @@ Versões no formato `MAIOR.MENOR.CORREÇÃO`. Mudança grande = versão nova (ex
   - **Portfólio:** a foto do portfólio e os trabalhos da equipe perdem o botão "Quero este corte".
   - **Cards das barbearias no Início:** sai o selo "Aberto agora"/"Fechado agora" (`OpenNowBadge` removido).
   - **Detalhe da barbearia:** o endereço fica sublinhado e, ao tocar, abre no app de mapas (Android escolhe o app; iOS abre o Apple Maps; sem app, Google Maps no navegador).
+
+## 0.5.2 · 04/12/26
+
+- Moderação do portfólio e ajustes de telas para a versão 3 do teste fechado.
+- **Responsáveis:** @jose2gabriel e assistente de IA
+- **Mudanças:**
+  - **Foto do portfólio:**
+    - quem publicou e o **dono da barbearia** veem **Excluir foto**, contornado em `color.error`;
+    - os demais veem **Denunciar foto**, um botão de texto.
+    - As duas ações pedem confirmação no rodapé: "Voltar" contornado e a ação preenchida em `color.error`.
+    - Depois de denunciar, aparece o agradecimento no lugar do botão.
+  - **Nome da barbearia:** no máximo **20 caracteres**. O campo não deixa passar e mostra o contador (ex.: `12/20`) como texto de apoio.
+  - **Detalhe da barbearia sem foto:** o ícone de loja sai do centro, onde ficava por baixo do nome, e vai para o alto, alinhado com o botão voltar, em 32 dp.
+  - **Calendário da aba Trabalho:** o título mostra o mês do **dia escolhido**, e não o da segunda-feira da semana.
+  - **Tela de entrada recolhida:** o sheet claro e a alça saem; só o botão **Entrar** fica sobre a foto, com margens de 16 dp (`spacing.lg`). Expandido, o sheet continua igual.
+  - **Sessão expirada:** o app volta para a entrada e mostra o aviso "Sua sessão expirou. Entre de novo."

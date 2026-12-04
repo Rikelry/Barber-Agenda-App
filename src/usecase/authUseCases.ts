@@ -21,6 +21,19 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const isValidEmail = (email: string) => EMAIL.test(email.trim());
 export const onlyDigits = (text: string) => text.replace(/\D/g, "");
 
+/** O JWT já passou do `exp`? Lê só o payload (sem validar assinatura: quem valida é a API). */
+export const tokenExpirado = (token: string, agora: Date = new Date()): boolean => {
+  try {
+    const payload = token.split(".")[1];
+    if (!payload) return false;
+    const json = atob(payload.replace(/-/g, "+").replace(/_/g, "/"));
+    const { exp } = JSON.parse(json) as { exp?: unknown };
+    return typeof exp === "number" && exp * 1000 <= agora.getTime();
+  } catch {
+    return false;
+  }
+};
+
 const falhaSeHouver = <C extends string>(erros: Partial<Record<C, string>>) => {
   if (Object.keys(erros).length > 0) throw new ValidationError<C>(erros);
 };
@@ -38,7 +51,16 @@ export class AuthUseCases implements IAuthUseCases {
     private readonly session: IAuthSessionService,
     private readonly storage: ISessionStorageService,
     private readonly google: IGoogleAuthService,
-  ) {}
+  ) {
+    // Sessão expirada: apaga também a cópia guardada no aparelho, para não voltar ao abrir o app.
+    this.session.onExpired(() => {
+      void this.storage.save(null);
+    });
+  }
+
+  onSessionExpired(listener: () => void): () => void {
+    return this.session.onExpired(listener);
+  }
 
   getSession(): Session | null {
     return this.session.getSession();
@@ -53,6 +75,11 @@ export class AuthUseCases implements IAuthUseCases {
     const atual = this.session.getSession();
     if (atual) return atual;
     const salva = await this.storage.load();
+    // Token guardado já vencido: nem tenta usar, a pessoa entra de novo.
+    if (salva && tokenExpirado(salva.token)) {
+      await this.storage.save(null);
+      return null;
+    }
     if (salva) this.session.setSession(salva);
     return salva;
   }

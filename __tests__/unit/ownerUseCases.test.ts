@@ -103,6 +103,11 @@ describe("OwnerUseCases", () => {
       number: "Informe o número.",
       neighborhood: "Informe o bairro.",
     });
+    // Nome com mais de 20 caracteres não passa (Barbearia, card do Início e topo da barbearia).
+    expect(await campos(casos.createBarbershop({ name: "Barbearia Muito Comprida", phone: "(11) 3444-4444", ...COMPLETO }))).toEqual({
+      name: "Use no máximo 20 caracteres.",
+    });
+    expect(fonte.createBarbershop).not.toHaveBeenCalled();
     const logo = { uri: "file:///logo.jpg", name: "logo.jpg", mimeType: "image/jpeg" };
     await casos.createBarbershop({ name: "Barbearia Estilo", phone: "(11) 3444-4444", ...COMPLETO }, logo);
     expect(fonte.createBarbershop).toHaveBeenCalledWith({

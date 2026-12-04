@@ -22,4 +22,6 @@ export interface IPortfolioUseCases {
   /** Confere os campos, envia a imagem e publica. Erros por campo vêm em ValidationError. */
   publish(form: PortfolioPhotoForm, photo: LocalFile | null): Promise<PortfolioPhoto>;
   remove(photoId: string): Promise<void>;
+  /** Denuncia uma foto imprópria; o motivo é opcional (até 300 caracteres). */
+  report(photoId: string, reason?: string): Promise<void>;
 }

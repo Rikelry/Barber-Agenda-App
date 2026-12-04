@@ -7,4 +7,11 @@ export interface IAuthSessionService {
   getSession(): Session | null;
   /** null encerra a sessão. */
   setSession(session: Session | null): void;
+  /**
+   * A API recusou o token (expirou ou ficou inválido): encerra a sessão e avisa quem está ouvindo.
+   * Sem sessão aberta não faz nada, para vários 401 seguidos avisarem uma vez só.
+   */
+  expire(): void;
+  /** Ouve a sessão expirar; devolve a função que para de ouvir. */
+  onExpired(listener: () => void): () => void;
 }

@@ -58,7 +58,13 @@ const EditarBarbearia = () => {
             title={state.form.name.trim()}
             subtitle="Toque na foto para trocar"
           />
-          <BarbershopFields values={state.form} errors={state.fieldErrors} onChange={actions.setField} full />
+          <BarbershopFields
+            values={state.form}
+            errors={state.fieldErrors}
+            onChange={actions.setField}
+            nameMaxLength={state.barbershopNameMaxLength}
+            full
+          />
         </FormScreen>
       )}
     </SafeAreaView>

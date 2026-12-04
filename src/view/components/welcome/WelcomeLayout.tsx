@@ -1,8 +1,8 @@
 // Tela de entrada (welcome.md): foto de fundo da barbearia com véu escuro para leitura, o nome
 // Barber Agenda no topo, a frase de boas-vindas e um sheet retrátil animado no tema claro.
-// Recolhido, o sheet mostra só "Entrar"; expandido, as opções de entrar. Arrastar a alça acompanha
-// o gesto e expande/recolhe com transição suave de altura e conteúdo. Com "reduzir movimento",
-// nenhuma animação roda.
+// Recolhido, o sheet some (sem fundo nem alça) e só o botão "Entrar" fica sobre a foto; expandido,
+// as opções de entrar. Arrastar a alça acompanha o gesto e recolhe com transição suave de altura e
+// conteúdo. Com "reduzir movimento", nenhuma animação roda.
 
 import { Image } from "expo-image";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -135,30 +135,33 @@ const SheetRetratil = ({ collapsed, onExpand, onCollapse, children, conteudo, su
                 paddingBottom: insets.bottom + spacing.xxl,
                 borderTopLeftRadius: theme.shapes.extraLargeTop,
                 borderTopRightRadius: theme.shapes.extraLargeTop,
-                backgroundColor: colors.surface,
+                // Recolhido, só o botão "Entrar" aparece sobre a foto, sem o fundo do sheet.
+                backgroundColor: collapsed ? "transparent" : colors.surface,
                 transform: [{ translateY: deslocamento }],
                 // Com o teclado aberto o painel encolhe e o conteúdo rola, sem esconder os campos.
                 flexShrink: 1,
             }}
         >
-            <View {...gesto.panHandlers}>
-                <Pressable
-                    onPress={collapsed ? onExpand : onCollapse}
-                    accessibilityRole="button"
-                    accessibilityLabel={collapsed ? "Mostrar as opções de entrar" : "Recolher"}
-                    style={{ alignItems: "center", justifyContent: "center", minHeight: componentSizes.touchTarget }}
-                >
-                    <View
-                        style={{
-                            width: componentSizes.agenda.sheetHandleWidth,
-                            height: componentSizes.agenda.sheetHandleHeight,
-                            borderRadius: theme.shapes.full,
-                            backgroundColor: colors.onSurfaceVariant,
-                            opacity: theme.state.disabledContent,
-                        }}
-                    />
-                </Pressable>
-            </View>
+            {collapsed ? null : (
+                <View {...gesto.panHandlers}>
+                    <Pressable
+                        onPress={onCollapse}
+                        accessibilityRole="button"
+                        accessibilityLabel="Recolher"
+                        style={{ alignItems: "center", justifyContent: "center", minHeight: componentSizes.touchTarget }}
+                    >
+                        <View
+                            style={{
+                                width: componentSizes.agenda.sheetHandleWidth,
+                                height: componentSizes.agenda.sheetHandleHeight,
+                                borderRadius: theme.shapes.full,
+                                backgroundColor: colors.onSurfaceVariant,
+                                opacity: theme.state.disabledContent,
+                            }}
+                        />
+                    </Pressable>
+                </View>
+            )}
             <ScrollView style={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled" bounces={false}>
                 <Animated.View style={{ height: alturaPronta ? alturaAnimada : undefined, overflow: "hidden" }}>
                     <Animated.View
@@ -168,8 +171,8 @@ const SheetRetratil = ({ collapsed, onExpand, onCollapse, children, conteudo, su
                             top: 0,
                             left: 0,
                             right: 0,
-                            paddingHorizontal: spacing.xxl,
-                            paddingTop: spacing.xs,
+                            paddingHorizontal: collapsed ? spacing.lg : spacing.xxl,
+                            paddingTop: collapsed ? 0 : spacing.xs,
                             gap: spacing.lg,
                             opacity: conteudo,
                             transform: [{ translateY: conteudo.interpolate({ inputRange: [0, 1], outputRange: [spacing.md, 0] }) }],

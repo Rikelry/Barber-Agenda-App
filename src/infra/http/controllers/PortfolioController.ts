@@ -2,6 +2,7 @@
 import { Request, Response, NextFunction } from 'express'
 import {
   IAdicionarFotoPortfolioUseCase,
+  IDenunciarFotoPortfolioUseCase,
   IListarPortfolioUseCase,
   IRemoverFotoPortfolioUseCase,
 } from '../../../usecase/IPortfolioServerUseCases'
@@ -16,8 +17,19 @@ export class PortfolioController {
   constructor(
     private readonly listar: IListarPortfolioUseCase,
     private readonly adicionar: IAdicionarFotoPortfolioUseCase,
-    private readonly remover: IRemoverFotoPortfolioUseCase
+    private readonly remover: IRemoverFotoPortfolioUseCase,
+    private readonly denunciarFoto: IDenunciarFotoPortfolioUseCase
   ) {}
+
+  async denunciar(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const motivo = typeof req.body?.motivo === 'string' ? req.body.motivo : null
+      await this.denunciarFoto.executar(req.params.id as string, usuario(req).id, motivo)
+      res.status(204).send()
+    } catch (e) {
+      next(e)
+    }
+  }
 
   async doProfissional(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {

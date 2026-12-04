@@ -27,6 +27,12 @@ beforeEach(() => {
 });
 
 describe("useLoginViewModel", () => {
+  it("chegando pela sessão expirada, avisa que precisa entrar de novo", async () => {
+    mockParams = { sessao: "expirada" };
+    const { result } = await renderHook(() => useLoginViewModel(authFalso()));
+    expect(result.current[0].errorMessage).toBe("Sua sessão expirou. Entre de novo.");
+  });
+
   it("mostra erro por campo e erro de credenciais; ao entrar vai para a Home", async () => {
     const auth = authFalso();
     auth.login

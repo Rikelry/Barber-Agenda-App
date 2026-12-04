@@ -48,6 +48,14 @@ describe("GoogleAuthService", () => {
     await expect(new GoogleAuthService().signIn()).rejects.toMatchObject({ code: "INVALID_DATA" });
   });
 
+  it("mostra o código do Google nos outros erros (10 = app não registrado no Google Cloud)", async () => {
+    mockSignIn.mockRejectedValueOnce({ code: 10 });
+    await expect(new GoogleAuthService().signIn()).rejects.toMatchObject({
+      code: "SERVER",
+      message: "Não foi possível entrar com o Google (código 10). Tente novamente.",
+    });
+  });
+
   it("trata um erro inesperado do SDK", async () => {
     mockSignIn.mockRejectedValueOnce(new Error("boom"));
     await expect(new GoogleAuthService().signIn()).rejects.toMatchObject({ code: "SERVER" });

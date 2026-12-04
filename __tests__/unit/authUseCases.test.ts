@@ -5,7 +5,7 @@ import type { IAuthDataSource } from "@/model/datasources/iAuthDataSource";
 import type { Session } from "@/model/entities/session";
 import { DomainError, ValidationError } from "@/model/errors";
 import type { IGoogleAuthService } from "@/model/services/iGoogleAuthService";
-import { AuthUseCases } from "@/usecase/authUseCases";
+import { AuthUseCases, tokenExpirado } from "@/usecase/authUseCases";
 
 const SESSAO: Session = {
   token: "jwt",
@@ -68,6 +68,29 @@ describe("AuthUseCases", () => {
     expect(armazenamento.save).toHaveBeenLastCalledWith(expect.objectContaining({ token: "jwt-novo" }));
     reaberto.logout();
     expect(armazenamento.save).toHaveBeenLastCalledWith(null);
+  });
+
+  it("ao abrir o app, sessão guardada com token vencido é apagada e a pessoa entra de novo", async () => {
+    const { armazenamento, sessao, google } = montar();
+    const jwt = (exp: number) => `h.${btoa(JSON.stringify({ sub: "u1", exp }))}.s`;
+    const vencido = { ...SESSAO, token: jwt(Math.floor(Date.now() / 1000) - 60) };
+    await armazenamento.save(vencido);
+    const casos = new AuthUseCases(montar().fonte, sessao, armazenamento, google);
+    expect(await casos.restoreSession()).toBeNull();
+    expect(armazenamento.save).toHaveBeenLastCalledWith(null);
+    expect(tokenExpirado(jwt(Math.floor(Date.now() / 1000) + 3600))).toBe(false);
+    expect(tokenExpirado("nao-e-jwt")).toBe(false);
+  });
+
+  it("quando a API recusa o token, apaga a sessão guardada e avisa quem ouve", async () => {
+    const { sessao, armazenamento, casos } = montar();
+    const ouvinte = jest.fn();
+    casos.onSessionExpired(ouvinte);
+    await casos.login({ email: "lucas@mail.com", password: "12345678" });
+    sessao.expire();
+    expect(ouvinte).toHaveBeenCalledTimes(1);
+    expect(armazenamento.save).toHaveBeenLastCalledWith(null);
+    expect(casos.getSession()).toBeNull();
   });
 
   it("conta do Google sem telefone precisa completar o cadastro; com telefone, não", async () => {
