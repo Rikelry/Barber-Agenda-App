@@ -1,0 +1,113 @@
+appId: host.exp.exponent
+---
+# Fluxo E2E: Carrossel de Inspirações por categoria de serviço na Home e galeria filtrada.
+# Pré-requisito: Metro rodando em modo demonstração (EXPO_PUBLIC_USE_MOCK=1 npx expo start --go)
+# com "adb reverse tcp:8081 tcp:8081" (ou passe -e APP_URL=exp://127.0.0.1:8082).
+
+- evalScript: "${output.appUrl = typeof APP_URL !== 'undefined' && APP_URL ? APP_URL : 'exp://127.0.0.1:8081'}"
+- launchApp:
+    stopApp: true
+- openLink: ${output.appUrl}
+
+# Aguarda o app carregar ou o alerta de permissão do Expo Go aparecer.
+- extendedWaitUntil:
+    visible: "Barber Agenda|ALLOW|Permitir|Continue"
+    timeout: 30000
+
+- tapOn:
+    text: "ALLOW"
+    optional: true
+- tapOn:
+    text: "Permitir"
+    optional: true
+- tapOn:
+    text: "Continue"
+    optional: true
+- tapOn:
+    text: "Got it"
+    optional: true
+
+- extendedWaitUntil:
+    visible: "Barber Agenda"
+    timeout: 15000
+
+# Se o alerta aparecer logo após renderizar o cabeçalho, fecha antes de interagir.
+- tapOn:
+    text: "ALLOW"
+    optional: true
+
+# Se estiver na tela de login, entra com conta de cliente do modo demonstração.
+- runFlow:
+    when:
+      visible: "Entrar"
+    commands:
+      - tapOn: "Entrar"
+      - extendedWaitUntil:
+          visible: "Entrar com e-mail"
+          timeout: 10000
+      - tapOn: "Entrar com e-mail"
+      - tapOn: "E-mail"
+      - inputText: "cliente@demo.app"
+      - tapOn: "Senha"
+      - inputText: "123456"
+      - hideKeyboard
+      - tapOn: "Entrar"
+
+# Confirma que a Home carregou e rola até o carrossel de Inspirações.
+- extendedWaitUntil:
+    visible: "Tudo"
+    timeout: 15000
+
+- scrollUntilVisible:
+    element: "Próximo item"
+    direction: DOWN
+    timeout: 15000
+
+# Valida o primeiro item (Cabelo) e navega pelas categorias no carrossel.
+- assertVisible: "Inspirações"
+- assertVisible: "Cabelo"
+- assertVisible: "Cortes, degradês e estilos."
+
+- tapOn: "Próximo item"
+- extendedWaitUntil:
+    visible: "Barboterapia, alinhamento e navalha."
+    timeout: 5000
+
+- tapOn: "Próximo item"
+- extendedWaitUntil:
+    visible: "Corte e barba completos."
+    timeout: 5000
+
+- tapOn: "Próximo item"
+- extendedWaitUntil:
+    visible: "Design e acabamento na navalha."
+    timeout: 5000
+
+# Abre a categoria Sobrancelha para ver as imagens do serviço.
+- tapOn: "Design e acabamento na navalha."
+- extendedWaitUntil:
+    visible: "Inspirações · Sobrancelha"
+    timeout: 10000
+- assertVisible: "Imagens de sobrancelha feitas pelas barbearias e profissionais."
+
+# Troca de categoria dentro da galeria de Inspirações.
+- tapOn: "Cabelo"
+- extendedWaitUntil:
+    visible: "Inspirações · Cabelo"
+    timeout: 5000
+
+- tapOn: "Barba"
+- extendedWaitUntil:
+    visible: "Inspirações · Barba"
+    timeout: 5000
+
+- tapOn: "Tudo"
+- extendedWaitUntil:
+    visible: "Cortes, barbas e serviços feitos pelos profissionais das barbearias."
+    timeout: 5000
+
+# Volta para a Home.
+- tapOn: "Voltar"
+- extendedWaitUntil:
+    visible: "Inspirações"
+    timeout: 10000

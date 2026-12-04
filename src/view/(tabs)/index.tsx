@@ -1,17 +1,20 @@
 // Início: cabeçalho marrom (nome do app, foto e pesquisa de barbearias), próximo agendamento, chips de categoria que filtram
-// as barbearias, barbearias em destaque em lista vertical, galeria de Inspirações e a barra de
-// navegação fixa. Usa os componentes de src/view/components/home.
+// as barbearias, barbearias em destaque em lista vertical, carrossel de Inspirações por categoria de serviço e a barra de
+// navegação fixa. Usa os componentes de src/view/components/home e src/view/components/carousel.
 
-import { FlatList, ScrollView, View } from "react-native";
+import { Image } from "expo-image";
+import { useEffect } from "react";
+import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/view/components/button";
+import { Carousel } from "@/view/components/carousel";
 import { formatDayLabel, formatTime } from "@/view/components/format";
 import {
   BarbershopCard,
   CategoryChip,
   HomeHeader,
-  InspirationCard,
+  InspirationCategoryCard,
   NextAppointmentCard,
   NextAppointmentEmpty,
   SectionHeader,
@@ -41,6 +44,15 @@ const Home = () => {
   const insets = useSafeAreaInsets();
   const proximo = state.nextAppointment;
   const categoria = state.category ? CATEGORIAS.find((c) => c.valor === state.category) : undefined;
+
+  useEffect(() => {
+    const urls = state.inspirationCategories
+      .map((item) => item.coverImageUrl)
+      .filter((url): url is string => Boolean(url));
+    if (urls.length > 0) {
+      void Image.prefetch(urls, "memory-disk");
+    }
+  }, [state.inspirationCategories]);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -151,31 +163,40 @@ const Home = () => {
               </View>
             </View>
 
-            {/* Seção 5: inspirações em galeria horizontal */}
-            {state.inspirations.length > 0 && (
+            {/* Seção 5: inspirações em carrossel por categoria de serviço */}
+            {state.inspirationCategories.length > 0 ? (
               <View style={{ gap: spacing.sm }}>
                 <SectionHeader
                   title="Inspirações"
                   onSeeAll={actions.openAllInspirations}
                   seeAllLabel="Ver todas as inspirações"
                 />
-                <FlatList
-                  horizontal
-                  data={state.inspirations}
-                  keyExtractor={(foto) => foto.id}
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: spacing.md }}
-                  renderItem={({ item }) => (
-                    <InspirationCard
-                      title={item.caption ?? item.serviceName ?? "Corte"}
-                      imageUrl={item.imageUrl}
-                      author={`por ${item.professionalName}`}
-                      onPress={() => actions.openInspiration(item)}
+                <Carousel
+                  data={state.inspirationCategories}
+                  layout="multi-browse"
+                  keyExtractor={(item) => item.category}
+                  gap={spacing.md}
+                  contentPaddingHorizontal={spacing.lg}
+                  showIndicators
+                  showControls
+                  onItemPress={(item) => actions.openInspirationCategory(item.category)}
+                  getItemAccessibilityLabel={(item) =>
+                    item.photoCount > 0
+                      ? `${item.label}, ${item.photoCount} ${item.photoCount === 1 ? "imagem" : "imagens"}`
+                      : item.label
+                  }
+                  getItemAccessibilityHint={(item) => `Abre imagens de serviços da categoria ${item.label}`}
+                  renderItem={(item) => (
+                    <InspirationCategoryCard
+                      label={item.label}
+                      description={item.description}
+                      imageUrl={item.coverImageUrl}
+                      photoCount={item.photoCount}
                     />
                   )}
                 />
               </View>
-            )}
+            ) : null}
           </>
         )}
       </ScrollView>
