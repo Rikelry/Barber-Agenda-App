@@ -3,6 +3,7 @@ import { describe, expect, it } from "@jest/globals";
 import type { IBarbershopDataSource } from "@/model/datasources/iBarbershopDataSource";
 import type { Barbershop } from "@/model/entities/barbershop";
 import type { BusinessHours } from "@/model/entities/businessHours";
+import type { PortfolioPhoto } from "@/model/entities/portfolioPhoto";
 import type { Service } from "@/model/entities/service";
 import { categoriesOf, HomeUseCases, isOpenAt } from "@/usecase/homeUseCases";
 
@@ -100,5 +101,78 @@ describe("HomeUseCases", () => {
     expect(casos.filterHighlights(destaques, null, "barbearia 3").map((d) => d.id)).toEqual(["b3"]);
     expect(casos.filterHighlights(destaques, null, "  RUA barbearia 0 ").map((d) => d.id)).toEqual(["b0"]);
     expect(casos.filterHighlights(destaques, "barba", "barbearia 3")).toEqual([]);
+  });
+
+  it("monta galeria e cards de categorias de serviço combinando portfólio e serviços sem duplicar URL", async () => {
+    const servicoComFoto = (id: string, name: string, imageUrl: string | null): Service => ({
+      id,
+      barbershopId: "b1",
+      name,
+      description: null,
+      durationMinutes: 30,
+      price: 45,
+      imageUrl,
+    });
+    const ds = {
+      listBarbershopSummaries: async () => [
+        {
+          barbershop: barbearia("b1", "Barbearia Central"),
+          services: [
+            servicoComFoto("s1", "Barboterapia Completa", "https://img/barba.jpg"),
+            servicoComFoto("s2", "Design de Sobrancelha", "https://img/sobrancelha.jpg"),
+            servicoComFoto("s3", "Corte Degradê", "https://img/corte.jpg"),
+            servicoComFoto("s4", "Combo Imperial (Corte + Barba)", "https://img/combo.jpg"),
+            servicoComFoto("s5", "Corte Sem Foto", null),
+          ],
+          hours: [],
+        },
+      ],
+    } as unknown as IBarbershopDataSource;
+
+    const fotosPortfolio: PortfolioPhoto[] = [
+      {
+        id: "p1",
+        professionalId: "prof-1",
+        professionalName: "Alessandro",
+        barbershopId: "b1",
+        imageUrl: "https://img/corte.jpg",
+        caption: "Texturizado",
+        serviceId: null,
+        serviceName: null,
+        featured: true,
+        createdAt: AGORA,
+      },
+    ];
+
+    const casos = new HomeUseCases(ds);
+    const servicoImgs = await casos.getServiceInspirationImages();
+    expect(servicoImgs).toHaveLength(4);
+
+    const galeria = casos.buildInspirationGallery(fotosPortfolio, servicoImgs);
+    // A URL repetida https://img/corte.jpg fica apenas na foto do portfólio (sem duplicar).
+    expect(galeria).toHaveLength(4);
+    expect(galeria[0]).toMatchObject({ id: "p1", source: "portfolio", categories: ["cabelo"] });
+
+    const categorias = casos.buildInspirationCategories(galeria);
+    expect(categorias.map((c) => c.category)).toEqual(["cabelo", "barba", "combo", "sobrancelha"]);
+    expect(categorias.find((c) => c.category === "cabelo")).toMatchObject({
+      coverImageUrl: "https://img/corte.jpg",
+      photoCount: 2,
+    });
+    expect(categorias.find((c) => c.category === "barba")).toMatchObject({
+      coverImageUrl: "https://img/barba.jpg",
+      photoCount: 2,
+    });
+    expect(categorias.find((c) => c.category === "combo")).toMatchObject({
+      coverImageUrl: "https://img/combo.jpg",
+      photoCount: 1,
+    });
+    expect(categorias.find((c) => c.category === "sobrancelha")).toMatchObject({
+      coverImageUrl: "https://img/sobrancelha.jpg",
+      photoCount: 1,
+    });
+
+    const apenasSobrancelha = casos.buildInspirationGallery(fotosPortfolio, servicoImgs, "sobrancelha");
+    expect(apenasSobrancelha.map((i) => i.id)).toEqual(["service:s2"]);
   });
 });
