@@ -4,7 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { appointmentUseCases, authUseCases, homeUseCases, notificationUseCases, portfolioUseCases } from "@/di/container";
 import type { Appointment } from "@/model/entities/appointment";
-import type { BarbershopHighlight, ServiceCategory } from "@/model/entities/highlight";
+import type {
+  BarbershopHighlight,
+  InspirationCategoryCard,
+  InspirationGalleryItem,
+  ServiceCategory,
+} from "@/model/entities/highlight";
 import type { PortfolioPhoto } from "@/model/entities/portfolioPhoto";
 import type { User } from "@/model/entities/user";
 import { DomainError } from "@/model/errors";
@@ -30,6 +35,8 @@ export type HomeState = {
   nextAppointmentImageUrl: string | null;
   /** Fotos dos profissionais marcadas para as Inspirações (vazio se falhar). */
   inspirations: PortfolioPhoto[];
+  /** Categorias de serviço do carrossel de Inspirações com foto de capa e contagem. */
+  inspirationCategories: InspirationCategoryCard[];
   errorMessage: string | null;
 };
 
@@ -43,6 +50,7 @@ export type HomeActions = {
   /** Toque no card do próximo agendamento ou em "Ver detalhes": abre a aba Agendas. */
   openAppointments: () => void;
   openInspiration: (photo: PortfolioPhoto) => void;
+  openInspirationCategory: (category: ServiceCategory) => void;
   openAllInspirations: () => void;
 };
 
@@ -63,6 +71,7 @@ export function useHomeViewModel(
   const [allHighlights, setAllHighlights] = useState<BarbershopHighlight[]>([]);
   const [nextAppointment, setNextAppointment] = useState<Appointment | null>(null);
   const [inspirations, setInspirations] = useState<PortfolioPhoto[]>([]);
+  const [serviceImages, setServiceImages] = useState<InspirationGalleryItem[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const carregou = useRef(false);
 
@@ -102,8 +111,9 @@ export function useHomeViewModel(
           setStatus("error");
         },
       );
-      // As Inspirações são um extra: com erro, a seção só não aparece.
+      // As Inspirações são um extra: com erro em uma fonte, seguimos com o que carregou.
       portfolio.listInspirations().then(setInspirations, () => setInspirations([]));
+      home.getServiceInspirationImages().then(setServiceImages, () => setServiceImages([]));
     });
   }, [home, auth, portfolio, appointments, notifications]);
 
@@ -121,6 +131,12 @@ export function useHomeViewModel(
     () => home.filterHighlights(allHighlights, category, search),
     [home, allHighlights, category, search],
   );
+
+  const inspirationCategories = useMemo(() => {
+    const galeria = home.buildInspirationGallery(inspirations, serviceImages);
+    return home.buildInspirationCategories(galeria);
+  }, [home, inspirations, serviceImages]);
+
   const nextAppointmentImageUrl =
     allHighlights.find((h) => h.id === nextAppointment?.barbershopId)?.imageUrl ?? null;
 
@@ -134,6 +150,7 @@ export function useHomeViewModel(
       nextAppointment,
       nextAppointmentImageUrl,
       inspirations,
+      inspirationCategories,
       errorMessage,
     },
     {
@@ -149,6 +166,8 @@ export function useHomeViewModel(
       openAppointments: () => router.navigate("/agendamentos"),
       openInspiration: (foto) =>
         router.push({ pathname: "/portfolio/[id]", params: { id: foto.id, professionalId: foto.professionalId } }),
+      openInspirationCategory: (escolhida) =>
+        router.push({ pathname: "/inspiracoes", params: { category: escolhida } }),
       openAllInspirations: () => router.push("/inspiracoes"),
     },
   ];
