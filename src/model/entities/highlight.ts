@@ -20,3 +20,25 @@ export type BarbershopHighlight = {
   /** Aberta agora pelos horários cadastrados; null quando não há horário cadastrado. */
   isOpen: boolean | null;
 };
+
+/** Card de categoria de serviço exibido no carrossel de Inspirações do Início. */
+export type InspirationCategoryCard = {
+  category: ServiceCategory;
+  label: string;
+  description: string;
+  coverImageUrl: string | null;
+  photoCount: number;
+};
+
+/** Imagem exibida na galeria de Inspirações (foto de portfólio ou foto de um serviço). */
+export type InspirationGalleryItem = {
+  id: string;
+  imageUrl: string;
+  caption: string | null;
+  serviceName: string | null;
+  professionalName: string | null;
+  barbershopId: string;
+  professionalId: string | null;
+  categories: ServiceCategory[];
+  source: "portfolio" | "service";
+};
