@@ -22,5 +22,10 @@ export interface IAdicionarFotoPortfolioUseCase {
 }
 
 export interface IRemoverFotoPortfolioUseCase {
+  /** Remove se a foto for de quem pede ou se quem pede for dono da barbearia do profissional. */
   executar(fotoId: string, userId: string): Promise<void>
+}
+
+export interface IDenunciarFotoPortfolioUseCase {
+  executar(fotoId: string, userId: string, motivo: string | null): Promise<void>
 }

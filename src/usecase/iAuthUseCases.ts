@@ -35,4 +35,6 @@ export interface IAuthUseCases {
   logout(): void;
   /** Atualiza token e papéis da sessão atual. */
   refreshSession(): Promise<Session | null>;
+  /** Avisa quando a sessão expira (a API recusou o token); devolve a função que para de ouvir. */
+  onSessionExpired(listener: () => void): () => void;
 }

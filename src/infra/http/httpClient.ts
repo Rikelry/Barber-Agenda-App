@@ -114,6 +114,9 @@ export class HttpClient implements IApiService {
       throw new ValidationError({ currentPassword: messageFrom(body) ?? "Senha atual incorreta." });
     }
     if (response.status === 401) {
+      // Token expirado ou inválido numa chamada autenticada: a sessão acabou. Erros de login e de
+      // senha atual também são 401, mas não encerram a sessão.
+      if (token && error !== "INVALID_CREDENTIALS") this.session.expire();
       const padrao =
         error === "INVALID_CREDENTIALS" ? "E-mail ou senha inválidos." : "Entre na sua conta para continuar.";
       throw new DomainError(messageFrom(body) ?? padrao, "UNAUTHORIZED");
