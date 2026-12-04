@@ -26,3 +26,94 @@ Versões no formato `MAIOR.MENOR.CORREÇÃO`. Mudança grande = versão nova (ex
   - Distinção explícita entre primitivos brutos de curvatura (`radius-0` a `radius-full`) e papéis semânticos (`radius.none` a `radius.full`), adicionando `field.radius` e `card.radius` aos tokens de componente.
   - Correção da tabela de acessibilidade (`06-acessibilidade.md`) com cálculo reproduzível de luminância e contraste conforme WCAG 2.2 AA, diferenciando requisitos documentados de testes pendentes de homologação em dispositivos reais.
   - Validação e correção do exemplo JSON parcial (W3C DTCG) e eliminação de links quebrados em fluxos (`05-padroes.md`).
+
+## 0.2.0 · 12/11/26
+
+- Fixação do esquema de cor a partir da marca.
+- **Responsáveis:** @jose2gabriel
+- **Mudanças:**
+  - `brand.source.primary` confirmado como `orange-500` (`#FF8500`).
+  - Papéis semânticos de cor (claro e escuro) gerados com `SchemeFidelity` do Material e aplicados em `src/view/theme.ts`, substituindo o roxo padrão do M3.
+  - Contraste dos pares texto/fundo principais medido e registrado no `02-tokens.md` (todos acima de 4,5:1).
+  - `color.focus` continua pendente de definição.
+
+## 0.2.1 · 15/11/2026
+
+- Primeira versão do sistema de design do **Barber Agenda**, baseada no Material Design 3 e adaptada à identidade visual do aplicativo.
+- **Responsáveis:** Equipe de desenvolvimento do Barber Agenda.
+- **Mudanças:**
+  - Definição dos princípios de design e da identidade visual.
+  - Criação de tokens de cores, tipografia, espaçamento, formas, elevação e movimento.
+  - Documentação dos fundamentos visuais e das regras de uso.
+  - Definição dos padrões de autenticação e agendamento de serviços.
+  - Documentação dos critérios de acessibilidade, incluindo contraste, áreas de toque, foco e leitores de tela.
+- **Ajustes feitos após o teste com IA:** Revisão da consistência entre os arquivos, padronização dos nomes dos tokens e verificação das combinações de contraste nos modos claro e escuro. Foram documentadas melhorias para manter a navegação simples, os feedbacks claros e os fluxos de agendamento confiáveis.
+
+## 0.3.0 · 24/11/26
+
+- Redesign da tela Início com nova paleta marrom, bege e creme.
+- **Responsáveis:** @jose2gabriel e assistente de IA
+- **Mudanças:**
+  - Primitivos novos `brown-950`, `brown-800`, `brown-900`, `beige-100/200/300`, `cream-50`, `taupe-500` e `green-600`; o modo claro de `src/view/theme.ts` passa a usá-los em todo o app.
+  - `green-600` vira o verde semântico de "Confirmado" (substitui o `#2E7D32` pendente).
+  - Tokens novos `color.container`, `color.secondary-container`, `color.success` e de sobreposição (`overlay.scrim`, `overlay.status-tint`).
+  - Barra inferior com fundo bege, cantos superiores arredondados e traço sob a aba ativa.
+  - Conflitos de contraste do `taupe-500` e do texto verde registrados em `02-tokens.md`.
+  - Cabeçalho do Início com arcos decorativos (`overlay.header-pattern`) e categorias com ilustrações SVG próprias (Cabelo, Barba, Combo, Sobrancelha), no lugar dos ícones genéricos.
+  - Categorias do Início trocadas por chips em cápsula (Tudo, Cabelo, Barba, Combo, Sobrancelha), sem ícones; as ilustrações SVG das categorias foram removidas.
+  - Detalhe da barbearia redesenhado: foto em largura total com informações sobre degradê, voltar sobre a foto, galeria de trabalhos, abas preenchidas (`Tabs` variante `filled`), cards de serviço com foto e cards de profissional com "Escolher". Token novo `overlay.control-scrim`.
+  - Cabeçalho do Início com o nome do app ("Barber Agenda") no lugar de "Encontre seu estilo" e barra de busca que filtra as barbearias por nome ou endereço.
+  - Logo do app (calendário com pente e tesoura, `assets/images/logo.svg`) aplicado ao ícone do app (Android adaptativo com fundo `#27100A`, iOS e web), à splash (fundo `cream-50`) e à marca do login (112 dp).
+  - Agenda com pedidos de horário: status "Aguardando aprovação" e "Recusado", cards de solicitação com Aprovar/Recusar/Sugerir outro horário, agenda da barbearia para o dono e tela Remarcar (`design-system/04-componentes/agenda.md`).
+  - Dono que também atende: card "Você também atende aqui?" na tela Profissionais; ao entrar na equipe ganha a aba Trabalho com a própria agenda e os pedidos dele.
+  - Segmented button do Material 3 (`segmented-button.md`, tokens oficiais: 40 dp, pontas arredondadas, contorno de 1 dp, selecionado em `secondary-container` com ✓) em Próximos | Histórico, Serviços | Profissionais e Recorrente | Pontual; as variantes "segmentada" e "preenchida" das Tabs saíram.
+  - Texto secundário (`color.on-surface-variant`) passa a `brown-700` `#79583F`, mais suave, com contraste acima de 4,5:1 nos fundos claros e bege.
+  - Perfil reorganizado como central da conta (`perfil-menu.md`): Identificação, CONTA, TRABALHO e MINHA BARBEARIA por papel, com itens de duas linhas no estilo do menu da conta Google; saiu "Trocar senha"; Sair da conta com confirmação.
+  - Editar e Nova barbearia: identificação com foto, nome e botão de câmera; seções INFORMAÇÕES GERAIS e ENDEREÇO; outlined text fields com rótulo flutuante do Material 3 (`floatingLabel`); Número ao lado do Complemento/Bairro e Cidade ao lado do Estado.
+  - Aba Gestão do dono passa a ser a "Agenda e solicitações" da barbearia (chips para trocar entre barbearias); a lista "Minhas barbearias" saiu (edição pelo Perfil).
+  - Aba do dono renomeada para "Trabalho" (ícone de relógio, igual à do barbeiro); o dono que também atende tem uma aba só, e os pedidos dele aparecem na agenda da barbearia.
+
+## 0.4.0 · 27/11/26
+
+- Aba Trabalho redesenhada (barbeiro e dono).
+- **Responsáveis:** @jose2gabriel e assistente de IA
+- **Mudanças:**
+  - **Telas:** seletor compacto de barbearia (menu M3), calendário semanal com ponto nos dias com horários, solicitações do dia em cards compactos e agenda do dia em linha do tempo enxuta.
+  - **Indicadores:** os quatro cards de indicadores saíram da tela.
+  - **Componentes novos:** Bottom sheet (detalhes e sugerir outro horário), Dialog (recusar com motivo) e Snackbar (avisos das ações). As specs estão em `04-componentes/`.
+  - **Status:** oito, sempre com texto (Pendente, Aguardando cliente, Confirmado, Em andamento, Concluído, Não compareceu, Recusado, Cancelado), com o token novo `color.pending` (`amber-200` com `amber-900`, 9,1:1).
+  - **Tamanhos:** `componentSizes.agenda` (ponto do dia, coluna da hora, trilho, alça e limites do sheet).
+  - **Telas removidas:** "Remarcar horário" e "Agenda da barbearia" (substituídas pelos bottom sheets da aba Trabalho).
+
+## 0.5.0 · 30/11/26
+
+- Navegação e entrada no app no Material 3 Expressive; tema único claro.
+- **Responsáveis:** @jose2gabriel e assistente de IA
+- **Mudanças:**
+  - **Barra de navegação:** barra flexível do M3 com 64 dp. A aba ativa tem pílula preenchida em `color.primary` e ícone em `color.on-primary`, com indicador de 56 × 32 dp (40 dp de altura no layout horizontal, a partir de 600 dp). Os ícones vêm só do MaterialCommunityIcons, contornado quando inativo e preenchido quando ativo. Há tokens novos em `tabBar` (`tab-bar.md`).
+  - **Entrada (login):** só o nome do app, sem logo nem imagens de terceiros, sobre foto de fundo própria. Embaixo fica um painel claro que se recolhe e se expande com o botão "Entrar" ou arrastando a alça, com duas opções: Google e e-mail. Componente novo `welcome.md`; o Snackbar ganha `topOffset` para não ficar sob o painel.
+  - **Tema:** o modo escuro saiu do app, que passa a usar só o esquema claro (`userInterfaceStyle: "light"`).
+  - **Meus agendamentos:**
+    - No card, Cancelar fica contornado em `color.error` à esquerda e Reagendar preenchido à direita.
+    - A confirmação mostra Voltar contornado em `color.error` e "Sim, cancelar" preenchido em `color.error`.
+    - "Quer agendar outro?" leva ao Início.
+  - **Revisão do agendamento:** sai o botão "Alterar profissional ou horário".
+  - **Lembretes:** notificação nativa 1 hora antes de cada horário confirmado. A permissão é pedida ao abrir o app.
+
+## 0.5.1 · 01/12/26
+
+- Botões em pílula, cadastro completo no login com Google e ajustes finos de telas.
+- **Responsáveis:** @jose2gabriel e assistente de IA
+- **Mudanças:**
+  - **Botões em pílula:** o botão comum do M3 usa cantos totalmente arredondados (`radius.full`) em Criar conta, Nova barbearia e Complete seu cadastro.
+  - **Componente novo `AccountTypeOption`:** cartão de escolha do tipo de conta (Quero agendar / Tenho uma barbearia), com ícone, título, descrição e estado selecionado, que é compartilhado pelo cadastro e pela tela de completar cadastro.
+  - **Tela nova "Complete seu cadastro":**
+    - Aparece no primeiro login com Google e pede o tipo de conta e o celular.
+    - Também tem "Usar outra conta".
+    - Barbeiros continuam sendo adicionados pelo dono.
+  - **Meus agendamentos:** na confirmação de cancelamento, Voltar passa a contornado na cor padrão, sem vermelho. Só "Sim, cancelar" continua em `color.error`.
+  - **Perfil:** em "Sair da conta?", o Cancelar passa de botão de texto a contornado, ao lado de Sair preenchido em `color.error`.
+  - **Cabeçalho do Início:** sem os cantos inferiores arredondados, por decisão do produto (`cards-inicio.md`).
+  - **Portfólio:** a foto do portfólio e os trabalhos da equipe perdem o botão "Quero este corte".
+  - **Cards das barbearias no Início:** sai o selo "Aberto agora"/"Fechado agora" (`OpenNowBadge` removido).
+  - **Detalhe da barbearia:** o endereço fica sublinhado e, ao tocar, abre no app de mapas (Android escolhe o app; iOS abre o Apple Maps; sem app, Google Maps no navegador).
