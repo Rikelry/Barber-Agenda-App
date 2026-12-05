@@ -7,6 +7,7 @@ import type { LocalFile } from "@/model/services/iApiService";
 import type { IImagePickerService } from "@/model/services/iImagePickerService";
 import type { BarbershopField, BarbershopForm, IOwnerUseCases } from "@/usecase/iOwnerUseCases";
 import { FORM_BARBEARIA_VAZIO } from "@/viewmodel/useNovaBarbeariaViewModel";
+import { BARBERSHOP_NAME_MAX_LENGTH } from "@/model/entities/barbershop";
 
 export type EditarBarbeariaStatus = "loading" | "error" | "content";
 
@@ -18,6 +19,8 @@ export type EditarBarbeariaState = {
   saving: boolean;
   successMessage: string | null;
   errorMessage: string | null;
+  /** Limite de caracteres do nome da barbearia (o campo não deixa passar e mostra o contador). */
+  barbershopNameMaxLength: number;
 };
 
 export type EditarBarbeariaActions = {
@@ -93,7 +96,16 @@ export function useEditarBarbeariaViewModel(
 
 
   return [
-    { status, form, fieldErrors, logoUri: logo?.uri ?? fotoAtual, saving, successMessage, errorMessage },
+    {
+      status,
+      form,
+      fieldErrors,
+      logoUri: logo?.uri ?? fotoAtual,
+      saving,
+      successMessage,
+      errorMessage,
+      barbershopNameMaxLength: BARBERSHOP_NAME_MAX_LENGTH,
+    },
     {
       setField: (field, value) => {
         setForm((f) => ({ ...f, [field]: value }));

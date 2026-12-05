@@ -1,6 +1,6 @@
 import type { IBarbershopDataSource } from "@/model/datasources/iBarbershopDataSource";
 import type { Address } from "@/model/entities/address";
-import type { Barbershop } from "@/model/entities/barbershop";
+import { BARBERSHOP_NAME_MAX_LENGTH, type Barbershop } from "@/model/entities/barbershop";
 import type { Professional } from "@/model/entities/professional";
 import type { Service } from "@/model/entities/service";
 import { DomainError, ValidationError } from "@/model/errors";
@@ -79,6 +79,7 @@ const falhar = <C extends string>(erros: Partial<Record<C, string>>) => {
 const validarBarbearia = (f: BarbershopForm) => {
   const e: Partial<Record<BarbershopField, string>> = {};
   if (f.name.trim().length < 3) e.name = "Informe o nome da barbearia.";
+  else if (f.name.trim().length > BARBERSHOP_NAME_MAX_LENGTH) e.name = `Use no máximo ${BARBERSHOP_NAME_MAX_LENGTH} caracteres.`;
   if (digitos(f.phone).length < 10 || digitos(f.phone).length > 11) e.phone = "Informe o telefone com DDD.";
   if (digitos(f.cep) && digitos(f.cep).length !== 8) e.cep = "O CEP tem 8 números.";
   if (!f.street.trim()) e.street = "Informe a rua.";

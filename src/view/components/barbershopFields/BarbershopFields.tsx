@@ -27,9 +27,11 @@ export type BarbershopFieldsProps = {
     onChange: (field: keyof BarbershopFieldsValues, value: string) => void;
     /** Editar mostra complemento, cidade e estado; Nova só o essencial. */
     full?: boolean;
+    /** Limite do nome: o campo não aceita mais que isso e mostra o contador (ex.: 12/20). */
+    nameMaxLength?: number;
 };
 
-export const BarbershopFields = ({ values, errors, onChange, full = false }: BarbershopFieldsProps) => {
+export const BarbershopFields = ({ values, errors, onChange, full = false, nameMaxLength }: BarbershopFieldsProps) => {
     const { theme } = useDesignSystem();
     const { spacing } = theme;
     const campo = (
@@ -72,7 +74,14 @@ export const BarbershopFields = ({ values, errors, onChange, full = false }: Bar
     return (
         <View style={{ gap: spacing.lg }}>
             {secao("INFORMAÇÕES GERAIS")}
-            {campo("name", "Nome da barbearia", "Ex: Barbearia do Lucas")}
+            {campo(
+                "name",
+                "Nome da barbearia",
+                "Ex: Barbearia do Lucas",
+                nameMaxLength
+                    ? { maxLength: nameMaxLength, supportingText: `${values.name.length}/${nameMaxLength}` }
+                    : {},
+            )}
             {campo("phone", "Telefone comercial", "Ex: (11) 98765-4321", { keyboardType: "phone-pad" })}
 
             {secao("ENDEREÇO")}

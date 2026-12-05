@@ -152,7 +152,12 @@ const Cadastro = () => {
             Sua conta foi criada. Agora, os dados da barbearia.
           </Typography>
           <PhotoPicker uri={state.logoUri} label="Adicionar foto da barbearia" onPick={actions.pickLogo} />
-          <BarbershopFields values={state.barbershop} errors={state.barbershopErrors} onChange={actions.setBarbershopField} />
+          <BarbershopFields
+            values={state.barbershop}
+            errors={state.barbershopErrors}
+            onChange={actions.setBarbershopField}
+            nameMaxLength={state.barbershopNameMaxLength}
+          />
         </FormScreen>
       )}
     </SafeAreaView>

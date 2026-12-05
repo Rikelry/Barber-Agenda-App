@@ -8,6 +8,7 @@ import type { IImagePickerService } from "@/model/services/iImagePickerService";
 import type { IAuthUseCases, RegisterField, RegisterForm } from "@/usecase/iAuthUseCases";
 import type { BarbershopField, BarbershopForm, IOwnerUseCases } from "@/usecase/iOwnerUseCases";
 import { FORM_BARBEARIA_VAZIO } from "@/viewmodel/useNovaBarbeariaViewModel";
+import { BARBERSHOP_NAME_MAX_LENGTH } from "@/model/entities/barbershop";
 
 /** Canvas de telas: 1 tipo de conta, 2 dados pessoais, 3 dados da barbearia (só para quem tem uma). */
 export type CadastroPasso = "tipo" | "dados" | "barbearia";
@@ -25,6 +26,8 @@ export type CadastroState = {
   logoUri: string | null;
   loading: boolean;
   errorMessage: string | null;
+  /** Limite de caracteres do nome da barbearia (o campo não deixa passar e mostra o contador). */
+  barbershopNameMaxLength: number;
 };
 
 export type CadastroActions = {
@@ -109,6 +112,7 @@ export function useCadastroViewModel(
       logoUri: logo?.uri ?? null,
       loading,
       errorMessage,
+      barbershopNameMaxLength: BARBERSHOP_NAME_MAX_LENGTH,
     },
     {
       setAccountType,

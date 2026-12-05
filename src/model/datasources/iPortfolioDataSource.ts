@@ -15,5 +15,8 @@ export interface IPortfolioDataSource {
   listByBarbershop(barbershopId: string): Promise<PortfolioPhoto[]>;
   listFeatured(): Promise<PortfolioPhoto[]>;
   publish(data: NewPortfolioPhoto): Promise<PortfolioPhoto>;
+  /** Quem publicou ou o dono da barbearia do profissional. */
   remove(id: string): Promise<void>;
+  /** Denuncia a foto (vai para a análise do suporte). */
+  report(id: string, reason: string | null): Promise<void>;
 }

@@ -41,7 +41,12 @@ const NovaBarbearia = () => {
           title={state.form.name.trim()}
           subtitle={state.logoUri ? "Toque na foto para trocar" : "Toque para adicionar uma foto"}
         />
-        <BarbershopFields values={state.form} errors={state.fieldErrors} onChange={actions.setField} />
+        <BarbershopFields
+          values={state.form}
+          errors={state.fieldErrors}
+          onChange={actions.setField}
+          nameMaxLength={state.barbershopNameMaxLength}
+        />
       </FormScreen>
     </SafeAreaView>
   );

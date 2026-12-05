@@ -98,6 +98,7 @@ const autenticado = (logado = true): jest.Mocked<IAuthUseCases> => ({
   resetPassword: jest.fn(async () => undefined),
   logout: jest.fn(),
   refreshSession: jest.fn(async () => null),
+  onSessionExpired: jest.fn(() => () => undefined),
 });
 
 describe("useHomeViewModel", () => {

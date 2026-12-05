@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { setStatusBarStyle } from "expo-status-bar";
 import { useCallback, useEffect, useState } from "react";
 
@@ -47,7 +47,11 @@ export function useLoginViewModel(
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<LoginField, string>>>({});
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // Chegou aqui porque o token expirou (useSessaoViewModel): avisa por que precisa entrar de novo.
+  const { sessao } = useLocalSearchParams<{ sessao?: string }>();
+  const [errorMessage, setErrorMessage] = useState<string | null>(() =>
+    sessao === "expirada" ? "Sua sessão expirou. Entre de novo." : null,
+  );
 
   const submit = () => {
     if (loading || googleLoading) return;

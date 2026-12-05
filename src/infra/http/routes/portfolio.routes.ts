@@ -3,7 +3,7 @@ import { Router } from 'express'
 import { PortfolioController } from '../controllers/PortfolioController'
 import { autenticar } from '../middlewares/autenticar'
 import { validate } from '../middlewares/validate'
-import { adicionarFotoSchema } from '../schemas/PortfolioSchema'
+import { adicionarFotoSchema, denunciarFotoSchema } from '../schemas/PortfolioSchema'
 
 /**
  * Monta-se em app.use('/portfolio', routerPortfolio(controller)).
@@ -11,6 +11,8 @@ import { adicionarFotoSchema } from '../schemas/PortfolioSchema'
  *   GET    /portfolio/me                            fotos do profissional logado
  *   POST   /portfolio/me                            publicar (só profissional, com consentimento)
  *   DELETE /portfolio/me/:id                        remover a própria foto
+ *   DELETE /portfolio/:id                           remover (quem publicou ou o dono da barbearia)
+ *   POST   /portfolio/:id/denuncia                  denunciar foto imprópria (e-mail ao suporte)
  *   GET    /portfolio/professionals/:professionalId fotos de um profissional
  *   GET    /portfolio/barbershops/:barbershopId     fotos da equipe de uma barbearia
  */
@@ -23,6 +25,8 @@ export function routerPortfolio(controller: PortfolioController) {
   router.delete('/me/:id', autenticar, (req, res, next) => controller.excluir(req, res, next))
   router.get('/professionals/:professionalId', autenticar, (req, res, next) => controller.doProfissional(req, res, next))
   router.get('/barbershops/:barbershopId', autenticar, (req, res, next) => controller.daBarbearia(req, res, next))
+  router.post('/:id/denuncia', autenticar, validate(denunciarFotoSchema), (req, res, next) => controller.denunciar(req, res, next))
+  router.delete('/:id', autenticar, (req, res, next) => controller.excluir(req, res, next))
 
   return router
 }
