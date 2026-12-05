@@ -23,7 +23,9 @@ const traduzirErro = (erro: unknown): DomainError => {
       case statusCodes.PLAY_SERVICES_NOT_AVAILABLE:
         return new DomainError("Atualize o Google Play Services para entrar com o Google.", "INVALID_DATA");
       default:
-        break;
+        // O código do Google (ex.: 10 = app não registrado no Google Cloud, 7 = sem rede) vai na
+        // mensagem: é o que permite descobrir a causa quando o testador manda o print.
+        return new DomainError(`Não foi possível entrar com o Google (código ${erro.code}). Tente novamente.`, "SERVER");
     }
   }
   return new DomainError("Não foi possível entrar com o Google. Tente novamente.", "SERVER");

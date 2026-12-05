@@ -27,6 +27,7 @@ const montar = () => {
     listFeatured: jest.fn(async () => [FOTO]),
     publish: jest.fn(async () => FOTO),
     remove: jest.fn(async () => undefined),
+    report: jest.fn(async () => undefined),
   };
   const storage: jest.Mocked<IImageStorageService> = { upload: jest.fn(async () => "https://x/nova.jpg") };
   return { fonte, storage, casos: new PortfolioUseCases(fonte, storage) };
@@ -64,5 +65,17 @@ describe("PortfolioUseCases", () => {
     const { casos } = montar();
     expect((await casos.getPhoto("p1", "f1")).caption).toBe("Degradê");
     await expect(casos.getPhoto("p1", "outra")).rejects.toBeInstanceOf(DomainError);
+  });
+
+  it("denuncia a foto com o motivo limpo (ou sem motivo) e recusa motivo longo demais", async () => {
+    const { fonte, casos } = montar();
+    await casos.report("f1", "  foto de outra barbearia  ");
+    expect(fonte.report).toHaveBeenLastCalledWith("f1", "foto de outra barbearia");
+    await casos.report("f1");
+    expect(fonte.report).toHaveBeenLastCalledWith("f1", null);
+    await expect(casos.report("f1", "x".repeat(301))).rejects.toMatchObject({
+      fields: { reason: "Use no máximo 300 caracteres." },
+    });
+    expect(fonte.report).toHaveBeenCalledTimes(2);
   });
 });

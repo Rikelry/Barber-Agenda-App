@@ -35,13 +35,15 @@ const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julh
 export const DayStrip = ({ days, onSelect, onPrevious, onNext, canGoBack, minDate }: DayStripProps) => {
     const { theme } = useDesignSystem();
     const { colors, spacing } = theme;
-    const primeiro = days[0]?.date;
+    // O mês é o do dia escolhido: numa semana que vira o mês (30/11 a 6/12), com o dia 1 marcado,
+    // o título é "dezembro", e não o mês da segunda-feira.
+    const referencia = (days.find((d) => d.selected) ?? days[0])?.date;
 
     return (
         <View style={{ gap: spacing.xs }}>
             <View style={{ flexDirection: "row", alignItems: "center" }}>
                 <Typography variant="titleSmall" color="onSurfaceVariant" style={{ flex: 1 }}>
-                    {primeiro ? `${MESES[primeiro.getMonth()]} de ${primeiro.getFullYear()}` : ""}
+                    {referencia ? `${MESES[referencia.getMonth()]} de ${referencia.getFullYear()}` : ""}
                 </Typography>
                 <IconButton
                     accessibilityLabel="Semana anterior"

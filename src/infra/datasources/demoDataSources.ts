@@ -672,6 +672,10 @@ export class DemoPortfolioDataSource implements IPortfolioDataSource {
   async remove(): Promise<void> {
     throw demoSomenteLeitura();
   }
+
+  async report(): Promise<void> {
+    throw demoSomenteLeitura();
+  }
 }
 
 /** Modo demonstração: os dados pessoais de quem está logado (cliente, barbeiro ou dono). */

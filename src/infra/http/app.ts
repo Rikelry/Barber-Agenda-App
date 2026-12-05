@@ -87,6 +87,7 @@ import { PortfolioController } from './controllers/PortfolioController'
 import { SupabasePortfolioRepository } from '../datasources/SupabasePortfolioRepository'
 import {
   AdicionarFotoPortfolioUseCase,
+  DenunciarFotoPortfolioUseCase,
   ListarPortfolioUseCase,
   RemoverFotoPortfolioUseCase,
 } from '../../usecase/PortfolioServerUseCases'
@@ -373,7 +374,8 @@ const portfolioRepository = new SupabasePortfolioRepository()
 const portfolioController = new PortfolioController(
   new ListarPortfolioUseCase(portfolioRepository, profissionalRepository),
   new AdicionarFotoPortfolioUseCase(portfolioRepository, profissionalRepository, servicoRepository),
-  new RemoverFotoPortfolioUseCase(portfolioRepository, profissionalRepository)
+  new RemoverFotoPortfolioUseCase(portfolioRepository, profissionalRepository, barbeariaRepository),
+  new DenunciarFotoPortfolioUseCase(portfolioRepository, usuarioRepository, emailService)
 )
 apiV1.use('/portfolio', routerPortfolio(portfolioController))
 

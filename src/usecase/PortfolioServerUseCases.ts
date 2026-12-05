@@ -5,8 +5,12 @@ import {
   AdicionarFotoDTO,
   IAdicionarFotoPortfolioUseCase,
   IListarPortfolioUseCase,
+  IDenunciarFotoPortfolioUseCase,
   IRemoverFotoPortfolioUseCase,
 } from './IPortfolioServerUseCases'
+import { IBarbeariaRepository } from '../model/datasources/IBarbeariaRepository'
+import { IUsuarioRepository } from '../model/datasources/IUsuarioRepository'
+import { IEmailService } from '../model/services/IEmailService'
 import { IProfissionalRepository } from '../model/datasources/IProfissionalRepository'
 import { IServicoRepository } from '../model/datasources/IServicoRepository'
 import { AppError } from '../infra/errors/AppError'
@@ -80,19 +84,51 @@ export class AdicionarFotoPortfolioUseCase implements IAdicionarFotoPortfolioUse
 }
 
 /** Portfólio — só o dono da foto (o profissional que publicou) pode removê-la. */
+/**
+ * Remove uma foto do portfólio. Pode remover quem publicou (o próprio profissional) e o dono da
+ * barbearia do profissional, que modera as fotos da equipe (política de conteúdo do Google Play).
+ */
 export class RemoverFotoPortfolioUseCase implements IRemoverFotoPortfolioUseCase {
   constructor(
     private readonly portfolio: IPortfolioRepository,
-    private readonly profissionais: IProfissionalRepository
+    private readonly profissionais: IProfissionalRepository,
+    private readonly barbearias: IBarbeariaRepository
   ) {}
 
   async executar(fotoId: string, userId: string): Promise<void> {
-    const profissional = await meuProfissional(this.profissionais, userId)
     const foto = await this.portfolio.buscarPorId(fotoId)
     if (!foto) throw new AppError('Foto não encontrada.', 404, 'PHOTO_NOT_FOUND')
-    if (foto.professionalId !== profissional.id) {
+
+    const meusVinculos = await this.profissionais.listarPorUserId(userId)
+    const ehMinha = meusVinculos.some((v) => v.id === foto.professionalId)
+    const barbearia = ehMinha ? null : await this.barbearias.buscarPorId(foto.barbershopId)
+    if (!ehMinha && barbearia?.ownerId !== userId) {
       throw new AppError('Você não tem permissão para acessar este recurso.', 403, 'FORBIDDEN')
     }
     await this.portfolio.remover(fotoId)
+  }
+}
+
+/** Denúncia de foto imprópria: vai por e-mail para o suporte, que analisa e remove. */
+export class DenunciarFotoPortfolioUseCase implements IDenunciarFotoPortfolioUseCase {
+  constructor(
+    private readonly portfolio: IPortfolioRepository,
+    private readonly usuarios: IUsuarioRepository,
+    private readonly email: IEmailService
+  ) {}
+
+  async executar(fotoId: string, userId: string, motivo: string | null): Promise<void> {
+    const foto = await this.portfolio.buscarPorId(fotoId)
+    if (!foto) throw new AppError('Foto não encontrada.', 404, 'PHOTO_NOT_FOUND')
+    const denunciante = await this.usuarios.buscarPorId(userId)
+    await this.email.enviarDenunciaFoto({
+      fotoId: foto.id,
+      imageUrl: foto.imageUrl,
+      profissional: foto.professionalName,
+      barbershopId: foto.barbershopId,
+      denuncianteId: userId,
+      denuncianteEmail: denunciante?.email ?? 'desconhecido',
+      motivo: motivo?.trim() || null,
+    })
   }
 }

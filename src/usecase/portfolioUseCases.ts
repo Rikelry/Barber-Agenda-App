@@ -6,6 +6,8 @@ import type { IImageStorageService } from "@/model/services/iImageStorageService
 import type { IPortfolioUseCases, PortfolioPhotoField, PortfolioPhotoForm } from "@/usecase/iPortfolioUseCases";
 
 export const MAX_CAPTION_LENGTH = 120;
+/** Mesmo limite do servidor (denunciarFotoSchema). */
+export const MAX_REPORT_REASON_LENGTH = 300;
 
 export class PortfolioUseCases implements IPortfolioUseCases {
   constructor(
@@ -54,5 +56,13 @@ export class PortfolioUseCases implements IPortfolioUseCases {
 
   remove(photoId: string): Promise<void> {
     return this.dataSource.remove(photoId);
+  }
+
+  async report(photoId: string, reason?: string): Promise<void> {
+    const motivo = reason?.trim() ?? "";
+    if (motivo.length > MAX_REPORT_REASON_LENGTH) {
+      throw new ValidationError({ reason: `Use no máximo ${MAX_REPORT_REASON_LENGTH} caracteres.` });
+    }
+    return this.dataSource.report(photoId, motivo || null);
   }
 }
