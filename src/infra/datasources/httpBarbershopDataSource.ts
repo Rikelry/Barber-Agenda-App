@@ -9,7 +9,8 @@ import type {
   ProfessionalUpdate,
   ServiceData,
 } from "@/model/datasources/iBarbershopDataSource";
-import type { Barbershop } from "@/model/entities/barbershop";
+import type { Barbershop, BarbershopForReview, ModerationStatus } from "@/model/entities/barbershop";
+import type { IModerationDataSource, ModerationDecision } from "@/model/datasources/iModerationDataSource";
 import type { BusinessHours } from "@/model/entities/businessHours";
 import type { Professional } from "@/model/entities/professional";
 import type { Service } from "@/model/entities/service";
@@ -23,6 +24,8 @@ type BarbershopDto = {
   address: string;
   phone: string;
   avatarUrl?: string | null;
+  moderationStatus?: ModerationStatus;
+  rejectionReason?: string | null;
 };
 
 type ProfessionalDto = {
@@ -62,6 +65,8 @@ export const toBarbershop = (dto: BarbershopDto): Barbershop => ({
   phone: dto.phone,
   avatarUrl: dto.avatarUrl ?? null,
   ...(dto.ownerId && { ownerId: dto.ownerId }),
+  ...(dto.moderationStatus && { moderationStatus: dto.moderationStatus }),
+  ...(dto.rejectionReason && { rejectionReason: dto.rejectionReason }),
 });
 
 export const toProfessional = (dto: ProfessionalDto): Professional => ({
@@ -94,7 +99,10 @@ const toHours = (h: HoursDto): BusinessHours => ({
 
 const segment = (id: string) => encodeURIComponent(id);
 
-export class HttpBarbershopDataSource implements IBarbershopDataSource {
+type BarbershopForReviewDto = BarbershopDto & { ownerName?: string; ownerEmail?: string; createdAt?: string };
+
+/** Também atende a fila de moderação do administrador (/barbershops/moderacao, issue #30). */
+export class HttpBarbershopDataSource implements IBarbershopDataSource, IModerationDataSource {
   constructor(private readonly http: IApiService) {}
 
   async listBarbershops(): Promise<Barbershop[]> {
@@ -110,6 +118,10 @@ export class HttpBarbershopDataSource implements IBarbershopDataSource {
       services: (dto.services ?? []).map(toService),
       hours: (dto.hours ?? []).map(toHours),
     }));
+  }
+
+  async listMyBarbershops(): Promise<Barbershop[]> {
+    return asList<BarbershopDto>(await this.http.get("/barbershops?scope=mine")).map(toBarbershop);
   }
 
   async getBarbershop(id: string): Promise<Barbershop> {
@@ -186,6 +198,24 @@ export class HttpBarbershopDataSource implements IBarbershopDataSource {
   async updateService(barbershopId: string, serviceId: string, data: Partial<ServiceData>): Promise<Service> {
     return toService(
       await this.http.patch<ServiceDto>(`/barbershops/${segment(barbershopId)}/services/${segment(serviceId)}`, data),
+    );
+  }
+
+  async listPending(): Promise<BarbershopForReview[]> {
+    return asList<BarbershopForReviewDto>(await this.http.get("/barbershops/moderacao")).map((dto) => ({
+      barbershop: toBarbershop(dto),
+      ownerName: dto.ownerName ?? "",
+      ownerEmail: dto.ownerEmail ?? "",
+      submittedAt: new Date(dto.createdAt ?? Date.now()),
+    }));
+  }
+
+  async moderate(barbershopId: string, decision: ModerationDecision, reason: string | null): Promise<Barbershop> {
+    return toBarbershop(
+      await this.http.post<BarbershopDto>(`/barbershops/${segment(barbershopId)}/moderacao`, {
+        decisao: decision,
+        motivo: reason,
+      }),
     );
   }
 }

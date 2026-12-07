@@ -133,3 +133,31 @@ Versões no formato `MAIOR.MENOR.CORREÇÃO`. Mudança grande = versão nova (ex
   - **Calendário da aba Trabalho:** o título mostra o mês do **dia escolhido**, e não o da segunda-feira da semana.
   - **Tela de entrada recolhida:** o sheet claro e a alça saem; só o botão **Entrar** fica sobre a foto, com margens de 16 dp (`spacing.lg`). Expandido, o sheet continua igual.
   - **Sessão expirada:** o app volta para a entrada e mostra o aviso "Sua sessão expirou. Entre de novo."
+
+## 0.5.3 · 07/12/26
+
+- Esqueletos de carregamento fiéis ao layout de cada tela (issue #31).
+- **Responsáveis:** @jose2gabriel e assistente de IA
+- **Mudanças:**
+  - Novo componente **Esqueleto de carregamento** (`skeleton.md`): `SkeletonBlock` e as variantes Início, lista, formulário, grade de fotos, perfil, detalhe com capa, foto e agenda.
+  - `ScreenState` ganhou `loadingSkeleton` (esqueleto da tela) e `loadingVariant="spinner"` (Meu portfólio e Meu perfil profissional, issue #32).
+  - **FAB:** fica a `insets.bottom + spacing.lg` da borda de baixo e a lista reserva espaço para ele (issue #29, `fab.md`).
+
+## 0.5.4 · 07/12/26
+
+- Moderação de barbearias novas (issue #30).
+- **Responsáveis:** @jose2gabriel e assistente de IA
+- **Mudanças:**
+  - Novo componente **Aviso de moderação** (`aviso-moderacao.md`): "Barbearia em análise", em âmbar como o selo Pendente, e "Barbearia não aprovada", em `errorContainer` com o motivo. Aparece na aba Trabalho do dono e em Editar barbearia.
+  - Nova tela **Barbearias em análise** (administrador): cards com foto, nome, endereço, telefone e dono, com Recusar (pede o motivo num `Dialog`) e Aprovar. Fica no Perfil, na seção **Administração**.
+  - **Nova barbearia:** texto de apoio avisando que ela passa por análise antes de aparecer para os clientes.
+  - **Perfil:** etiqueta "Administrador" (ícone `lock`) nas funções.
+
+## 0.5.5 · 07/12/26
+
+- Trocar de conta sem sair (issue #33).
+- **Responsáveis:** @jose2gabriel e assistente de IA
+- **Mudanças:**
+  - Novo componente **Trocar de conta** (`troca-de-conta.md`): folha com as contas salvas, a em uso marcada em `secondaryContainer`, aviso de sessão expirada, remover conta e "Adicionar outra conta".
+  - **Perfil:** item "Trocar de conta" na seção Conta. "Sair da conta" passa para outra conta salva, se houver.
+  - **Entrada:** no modo "Adicionar outra conta", botão Fechar no topo e textos próprios. Cancelar volta para a conta atual sem mudar nada.

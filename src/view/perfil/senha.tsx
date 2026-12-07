@@ -7,6 +7,7 @@ import { Button } from "@/view/components/button";
 import { PasswordField } from "@/view/components/passwordField";
 import { ScreenHeader } from "@/view/components/screenHeader";
 import { ScreenState } from "@/view/components/screenState";
+import { FormSkeleton } from "@/view/components/skeleton";
 import { useDesignSystem } from "@/view/components/themeProvider";
 import { Typography } from "@/view/components/typography";
 import { usePerfilViewModel } from "@/viewmodel/usePerfilViewModel";
@@ -25,6 +26,7 @@ const TrocarSenha = () => {
             <ScreenState
               status={state.status}
               loadingLabel="Carregando"
+              loadingSkeleton={<FormSkeleton fields={2} />}
               errorMessage={state.errorMessage}
               onRetry={actions.retry}
               emptyTitle=""

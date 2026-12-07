@@ -2,12 +2,12 @@
 // (padrão 5 de 05-padroes.md, no mesmo modelo de Profissionais).
 
 import { KeyboardAvoidingView, Pressable, ScrollView, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/view/components/button";
 import { Card } from "@/view/components/card";
-import { FAB } from "@/view/components/fab";
-import { formatDuration, formatPrice } from "@/view/components/format";
+import { FAB, fabDimensions } from "@/view/components/fab";
+import { formatDuration, formatPrice, maskPrice, PRICE_MASK_MAX_LENGTH } from "@/view/components/format";
 import { Icon } from "@/view/components/icon";
 import { IconButton } from "@/view/components/iconButton";
 import { ScreenHeader } from "@/view/components/screenHeader";
@@ -23,14 +23,24 @@ const ServicosBarbearia = () => {
   const [state, actions] = useServicosBarbeariaViewModel();
   const { theme } = useDesignSystem();
   const { colors, spacing } = theme;
+  const insets = useSafeAreaInsets();
+  const comFab = !state.editing && state.status === "content";
   const novo = state.editing === "novo";
   const { form, fieldErrors } = state;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={["top", "left", "right"]}>
       <ScreenHeader title="Serviços" onBack={actions.goBack} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={{
+            padding: spacing.lg,
+            gap: spacing.md,
+            // A borda de baixo fica livre da barra de navegação e, com o FAB, o último item não fica atrás dele.
+            paddingBottom: insets.bottom + spacing.lg + (comFab ? fabDimensions.medium.container + spacing.lg : 0),
+          }}
+          keyboardShouldPersistTaps="handled"
+        >
           {state.status !== "content" ? (
             <ScreenState
               status={state.status}
@@ -131,7 +141,7 @@ const ServicosBarbearia = () => {
                 <View style={{ flex: 1 }}>
                   <TextField
                     label="Duração (minutos)"
-                    placeholder="e.g. 45"
+                    placeholder="Ex: 45"
                     keyboardType="number-pad"
                     value={form.durationMinutes}
                     onChangeText={(t) => actions.setField("durationMinutes", t)}
@@ -141,10 +151,11 @@ const ServicosBarbearia = () => {
                 <View style={{ flex: 1 }}>
                   <TextField
                     label="Valor (R$)"
-                    placeholder="e.g. 80,00"
-                    keyboardType="decimal-pad"
-                    value={form.price}
-                    onChangeText={(t) => actions.setField("price", t)}
+                    placeholder="Ex: 80,00"
+                    keyboardType="number-pad"
+                    value={maskPrice(form.price)}
+                    onChangeText={(t) => actions.setField("price", maskPrice(t))}
+                    maxLength={PRICE_MASK_MAX_LENGTH}
                     errorText={fieldErrors.price}
                   />
                 </View>
@@ -161,12 +172,12 @@ const ServicosBarbearia = () => {
           ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
-      {!state.editing && state.status === "content" ? (
+      {comFab ? (
         <FAB
           accessibilityLabel="Adicionar serviço"
           onPress={actions.openNew}
           icon={(cor) => <Icon name="plus" color={cor} />}
-          style={{ position: "absolute", right: spacing.lg, bottom: spacing.xxl }}
+          style={{ position: "absolute", right: spacing.lg, bottom: insets.bottom + spacing.lg }}
         />
       ) : null}
     </SafeAreaView>

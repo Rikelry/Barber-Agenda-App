@@ -35,6 +35,7 @@ const StackComTema = () => {
       <Stack.Screen name="portfolio/nova" options={{ headerShown: false }} />
       <Stack.Screen name="portfolio/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="inspiracoes" options={{ headerShown: false }} />
+      <Stack.Screen name="moderacao" options={{ headerShown: false }} />
     </Stack>
   );
 };

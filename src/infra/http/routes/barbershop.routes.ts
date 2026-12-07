@@ -3,8 +3,8 @@ import { Router } from 'express'
 import { BarbeariaController } from '../controllers/BarbeariaController'
 import { BusinessHoursController } from '../controllers/BusinessHoursController'
 import { validate } from '../middlewares/validate'
-import { autenticar } from '../middlewares/autenticar'
-import { criarBarbeariaSchema, atualizarBarbeariaSchema } from '../schemas/BarbeariaSchema'
+import { autenticar, autorizar } from '../middlewares/autenticar'
+import { criarBarbeariaSchema, atualizarBarbeariaSchema, moderarBarbeariaSchema } from '../schemas/BarbeariaSchema'
 import { CriarHorarioSchema } from '../schemas/BusinessHoursSchema'
 
 export function routerBarbershop(
@@ -20,6 +20,14 @@ export function routerBarbershop(
 
   // RF032 — Listagem de barbearias
   router.get('/', autenticar, (req, res, next) => controller.listar(req, res, next))
+
+  // Issue #30 — moderação (admin). Antes de '/:id' para "moderacao" não virar um id.
+  router.get('/moderacao', autenticar, autorizar('admin'), (req, res, next) =>
+    controller.listarEmAnalise(req, res, next)
+  )
+  router.post('/:id/moderacao', autenticar, autorizar('admin'), validate(moderarBarbeariaSchema), (req, res, next) =>
+    controller.moderar(req, res, next)
+  )
 
   // RF032 — Detalhes de uma barbearia
   router.get('/:id', autenticar, (req, res, next) => controller.buscarPorId(req, res, next))

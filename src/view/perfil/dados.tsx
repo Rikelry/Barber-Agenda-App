@@ -4,8 +4,10 @@ import { KeyboardAvoidingView, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "@/view/components/button";
+import { maskPhone, PHONE_MASK_MAX_LENGTH } from "@/view/components/format";
 import { ScreenHeader } from "@/view/components/screenHeader";
 import { ScreenState } from "@/view/components/screenState";
+import { FormSkeleton } from "@/view/components/skeleton";
 import { TextField } from "@/view/components/textField";
 import { useDesignSystem } from "@/view/components/themeProvider";
 import { Typography } from "@/view/components/typography";
@@ -25,6 +27,7 @@ const DadosPessoais = () => {
             <ScreenState
               status={state.status === "content" ? "error" : state.status}
               loadingLabel="Carregando seus dados"
+              loadingSkeleton={<FormSkeleton fields={3} />}
               errorMessage={state.errorMessage}
               onRetry={actions.retry}
               emptyTitle=""
@@ -42,8 +45,10 @@ const DadosPessoais = () => {
             />
             <TextField
               label="Telefone celular"
-              value={state.form.phone}
-              onChangeText={(t) => actions.setField("phone", t)}
+              placeholder="Ex: (86) 99999-9999"
+              value={maskPhone(state.form.phone)}
+              onChangeText={(t) => actions.setField("phone", maskPhone(t))}
+              maxLength={PHONE_MASK_MAX_LENGTH}
               errorText={state.fieldErrors.phone}
               keyboardType="phone-pad"
               autoComplete="tel"

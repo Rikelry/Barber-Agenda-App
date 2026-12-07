@@ -14,6 +14,7 @@ import {
   BarbershopCard,
   CategoryChip,
   HomeHeader,
+  HomeSkeleton,
   InspirationCategoryCard,
   NextAppointmentCard,
   NextAppointmentEmpty,
@@ -72,6 +73,7 @@ const Home = () => {
             <ScreenState
               status={state.status}
               loadingLabel="Carregando o início"
+              loadingSkeleton={<HomeSkeleton />}
               errorMessage={state.errorMessage}
               onRetry={actions.retry}
               emptyTitle=""
