@@ -19,6 +19,10 @@ export type ProfissionaisBarbeariaState = {
   saving: boolean;
   /** Profissional com a confirmação de remover aberta. */
   confirmingRemoveId: string | null;
+  /** Nome de quem está para sair, para o título do diálogo. */
+  confirmingRemoveName: string | null;
+  /** Erro ao remover, mostrado dentro do diálogo. */
+  removeError: string | null;
   /** O dono ainda não atende: mostra "Eu também atendo aqui". */
   canJoin: boolean;
   joining: boolean;
@@ -61,6 +65,7 @@ export function useProfissionaisBarbeariaViewModel(
   const [saving, setSaving] = useState(false);
   const [confirmingRemoveId, setConfirmingRemoveId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [removeError, setRemoveError] = useState<string | null>(null);
   const [canJoin, setCanJoin] = useState(() => useCases.canJoinAsProfessional());
   const [joining, setJoining] = useState(false);
   const [joinMessage, setJoinMessage] = useState<string | null>(null);
@@ -111,7 +116,21 @@ export function useProfissionaisBarbeariaViewModel(
   };
 
   return [
-    { status, professionals, editing, form, fieldErrors, saving, confirmingRemoveId, canJoin, joining, joinMessage, errorMessage },
+    {
+      status,
+      professionals,
+      editing,
+      form,
+      fieldErrors,
+      saving,
+      confirmingRemoveId,
+      confirmingRemoveName: professionals.find((p) => p.id === confirmingRemoveId)?.name ?? null,
+      removeError,
+      canJoin,
+      joining,
+      joinMessage,
+      errorMessage,
+    },
     {
       joinAsProfessional: () => {
         if (joining) return;
@@ -143,10 +162,15 @@ export function useProfissionaisBarbeariaViewModel(
       },
       submit,
       askRemove: (pid) => {
-        setErrorMessage(null);
+        setRemoveError(null);
         setConfirmingRemoveId(pid);
       },
-      dismissRemove: () => setConfirmingRemoveId(null),
+      // Enquanto remove, o diálogo não fecha (tocar fora ou voltar).
+      dismissRemove: () => {
+        if (saving) return;
+        setConfirmingRemoveId(null);
+        setRemoveError(null);
+      },
       confirmRemove: () => {
         if (!confirmingRemoveId || saving) return;
         setSaving(true);
@@ -157,7 +181,7 @@ export function useProfissionaisBarbeariaViewModel(
               setConfirmingRemoveId(null);
               carregar();
             },
-            (erro: unknown) => setErrorMessage(mensagem(erro)),
+            (erro: unknown) => setRemoveError(mensagem(erro)),
           )
           .finally(() => setSaving(false));
       },
