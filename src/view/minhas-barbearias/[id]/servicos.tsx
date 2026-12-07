@@ -7,7 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/view/components/button";
 import { Card } from "@/view/components/card";
 import { FAB } from "@/view/components/fab";
-import { formatDuration, formatPrice } from "@/view/components/format";
+import { formatDuration, formatPrice, maskPrice, PRICE_MASK_MAX_LENGTH } from "@/view/components/format";
 import { Icon } from "@/view/components/icon";
 import { IconButton } from "@/view/components/iconButton";
 import { ScreenHeader } from "@/view/components/screenHeader";
@@ -131,7 +131,7 @@ const ServicosBarbearia = () => {
                 <View style={{ flex: 1 }}>
                   <TextField
                     label="Duração (minutos)"
-                    placeholder="e.g. 45"
+                    placeholder="Ex: 45"
                     keyboardType="number-pad"
                     value={form.durationMinutes}
                     onChangeText={(t) => actions.setField("durationMinutes", t)}
@@ -141,10 +141,11 @@ const ServicosBarbearia = () => {
                 <View style={{ flex: 1 }}>
                   <TextField
                     label="Valor (R$)"
-                    placeholder="e.g. 80,00"
-                    keyboardType="decimal-pad"
-                    value={form.price}
-                    onChangeText={(t) => actions.setField("price", t)}
+                    placeholder="Ex: 80,00"
+                    keyboardType="number-pad"
+                    value={maskPrice(form.price)}
+                    onChangeText={(t) => actions.setField("price", maskPrice(t))}
+                    maxLength={PRICE_MASK_MAX_LENGTH}
                     errorText={fieldErrors.price}
                   />
                 </View>
