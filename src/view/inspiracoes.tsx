@@ -9,6 +9,7 @@ import { CategoryChip } from "@/view/components/home";
 import { PortfolioGrid } from "@/view/components/portfolioGrid";
 import { ScreenHeader } from "@/view/components/screenHeader";
 import { ScreenState } from "@/view/components/screenState";
+import { PhotoGridScreenSkeleton } from "@/view/components/skeleton";
 import { useDesignSystem } from "@/view/components/themeProvider";
 import { Typography } from "@/view/components/typography";
 import { useInspiracoesViewModel } from "@/viewmodel/useInspiracoesViewModel";
@@ -56,6 +57,7 @@ const Inspiracoes = () => {
           <ScreenState
             status={state.status}
             loadingLabel="Carregando as inspirações"
+            loadingSkeleton={<PhotoGridScreenSkeleton />}
             errorMessage={state.errorMessage}
             onRetry={actions.retry}
             emptyTitle={
