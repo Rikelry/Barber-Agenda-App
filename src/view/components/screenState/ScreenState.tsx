@@ -1,7 +1,7 @@
-// Estados de tela exigidos pelo harness: carregando (esqueleto), erro (com tentar de novo) e
-// vazio. No estado de conteúdo não renderiza nada; a tela mostra os dados.
+// Estados de tela exigidos pelo harness: carregando (esqueleto ou indicador circular), erro (com
+// tentar de novo) e vazio. No estado de conteúdo não renderiza nada; a tela mostra os dados.
 
-import { View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
 
 import { Button } from "@/view/components/button";
 import { Icon } from "@/view/components/icon";
@@ -14,6 +14,11 @@ export type ScreenStatus = "loading" | "error" | "empty" | "content";
 export type ScreenStateProps = {
     status: ScreenStatus;
     loadingLabel: string;
+    /**
+     * "skeleton" (padrão): três cards de lista. "spinner": indicador circular, para telas cujo
+     * conteúdo não é uma lista de cards (ex.: Meu portfólio, Meu perfil profissional).
+     */
+    loadingVariant?: "skeleton" | "spinner";
     errorMessage?: string | null;
     onRetry?: () => void;
     emptyTitle: string;
@@ -25,6 +30,7 @@ const LINHAS_ESQUELETO = [0, 1, 2];
 export const ScreenState = ({
     status,
     loadingLabel,
+    loadingVariant = "skeleton",
     errorMessage,
     onRetry,
     emptyTitle,
@@ -34,6 +40,20 @@ export const ScreenState = ({
     const { colors, spacing } = theme;
 
     if (status === "content") return null;
+
+    if (status === "loading" && loadingVariant === "spinner") {
+        return (
+            <View
+                accessible
+                accessibilityRole="progressbar"
+                accessibilityLabel={loadingLabel}
+                accessibilityState={{ busy: true }}
+                style={{ alignItems: "center", paddingVertical: spacing.xxxl }}
+            >
+                <ActivityIndicator testID="screen-state-spinner" size="large" color={colors.primary} />
+            </View>
+        );
+    }
 
     if (status === "loading") {
         return (
