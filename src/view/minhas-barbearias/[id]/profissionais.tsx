@@ -2,13 +2,13 @@
 // com editar e o formulário de novo profissional (padrão 5 de 05-padroes.md).
 
 import { KeyboardAvoidingView, ScrollView, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Avatar } from "@/view/components/avatar";
 import { Button } from "@/view/components/button";
 import { Card } from "@/view/components/card";
 import { Dialog } from "@/view/components/dialog";
-import { FAB } from "@/view/components/fab";
+import { FAB, fabDimensions } from "@/view/components/fab";
 import { formatPhone, maskPhone, PHONE_MASK_MAX_LENGTH } from "@/view/components/format";
 import { Icon } from "@/view/components/icon";
 import { IconButton } from "@/view/components/iconButton";
@@ -24,14 +24,24 @@ const ProfissionaisBarbearia = () => {
   const [state, actions] = useProfissionaisBarbeariaViewModel();
   const { theme } = useDesignSystem();
   const { colors, spacing } = theme;
+  const insets = useSafeAreaInsets();
+  const comFab = !state.editing && state.status === "content";
   const novo = state.editing === "novo";
   const { form, fieldErrors } = state;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={["top", "left", "right"]}>
       <ScreenHeader title="Profissionais" onBack={actions.goBack} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={{
+            padding: spacing.lg,
+            gap: spacing.md,
+            // A borda de baixo fica livre da barra de navegação e, com o FAB, o último item não fica atrás dele.
+            paddingBottom: insets.bottom + spacing.lg + (comFab ? fabDimensions.medium.container + spacing.lg : 0),
+          }}
+          keyboardShouldPersistTaps="handled"
+        >
           {state.status !== "content" ? (
             <ScreenState
               status={state.status}
@@ -196,12 +206,12 @@ const ProfissionaisBarbearia = () => {
           ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
-      {!state.editing && state.status === "content" ? (
+      {comFab ? (
         <FAB
           accessibilityLabel="Adicionar profissional"
           onPress={actions.openNew}
           icon={(cor) => <Icon name="plus" color={cor} />}
-          style={{ position: "absolute", right: spacing.lg, bottom: spacing.xxl }}
+          style={{ position: "absolute", right: spacing.lg, bottom: insets.bottom + spacing.lg }}
         />
       ) : null}
       <Dialog
