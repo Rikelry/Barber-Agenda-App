@@ -10,6 +10,7 @@ import { FormScreen } from "@/view/components/formScreen";
 import { PhotoPicker } from "@/view/components/photoPicker";
 import { ScreenHeader } from "@/view/components/screenHeader";
 import { ScreenState } from "@/view/components/screenState";
+import { FormSkeleton } from "@/view/components/skeleton";
 import { useDesignSystem } from "@/view/components/themeProvider";
 import { Typography } from "@/view/components/typography";
 import { useEditarBarbeariaViewModel } from "@/viewmodel/useEditarBarbeariaViewModel";
@@ -26,6 +27,7 @@ const EditarBarbearia = () => {
           <ScreenState
             status={state.status}
             loadingLabel="Carregando barbearia"
+            loadingSkeleton={<FormSkeleton fields={6} />}
             errorMessage={state.errorMessage}
             onRetry={actions.retry}
             emptyTitle=""

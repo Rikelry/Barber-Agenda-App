@@ -133,3 +133,12 @@ Versões no formato `MAIOR.MENOR.CORREÇÃO`. Mudança grande = versão nova (ex
   - **Calendário da aba Trabalho:** o título mostra o mês do **dia escolhido**, e não o da segunda-feira da semana.
   - **Tela de entrada recolhida:** o sheet claro e a alça saem; só o botão **Entrar** fica sobre a foto, com margens de 16 dp (`spacing.lg`). Expandido, o sheet continua igual.
   - **Sessão expirada:** o app volta para a entrada e mostra o aviso "Sua sessão expirou. Entre de novo."
+
+## 0.5.3 · 07/12/26
+
+- Esqueletos de carregamento fiéis ao layout de cada tela (issue #31).
+- **Responsáveis:** @jose2gabriel e assistente de IA
+- **Mudanças:**
+  - Novo componente **Esqueleto de carregamento** (`skeleton.md`): `SkeletonBlock` e as variantes Início, lista, formulário, grade de fotos, perfil, detalhe com capa, foto e agenda.
+  - `ScreenState` ganhou `loadingSkeleton` (esqueleto da tela) e `loadingVariant="spinner"` (Meu portfólio e Meu perfil profissional, issue #32).
+  - **FAB:** fica a `insets.bottom + spacing.lg` da borda de baixo e a lista reserva espaço para ele (issue #29, `fab.md`).

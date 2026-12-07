@@ -30,3 +30,4 @@ export * from "@/view/components/bottomSheet";
 export * from "@/view/components/dialog";
 export * from "@/view/components/snackbar";
 export * from "@/view/components/carousel";
+export * from "@/view/components/skeleton";
