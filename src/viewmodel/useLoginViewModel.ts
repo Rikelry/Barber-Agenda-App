@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { setStatusBarStyle } from "expo-status-bar";
 import { useCallback, useEffect, useState } from "react";
 
@@ -19,6 +19,8 @@ export type LoginState = {
   googleLoading: boolean;
   /** Erro geral (credenciais, rede, Google), mostrado num Snackbar. */
   errorMessage: string | null;
+  /** Entrando em outra conta sem sair da atual (Perfil › Trocar de conta, issue #33). */
+  adding: boolean;
 };
 
 export type LoginActions = {
@@ -36,18 +38,39 @@ export type LoginActions = {
   loginWithGoogle: () => void;
   goRecoverPassword: () => void;
   goRegister: () => void;
+  /** Desiste de adicionar a conta e volta, sem mexer na conta em uso. */
+  cancelAdd: () => void;
 };
 
 export function useLoginViewModel(
   auth: IAuthUseCases = authUseCases,
   notifications: INotificationUseCases = notificationUseCases,
 ): [LoginState, LoginActions] {
-  const [mode, setMode] = useState<LoginMode>("recolhido");
-  const [form, setForm] = useState<LoginForm>({ email: "", password: "" });
+  // Vindo de "Trocar de conta": abre direto as opções (ou o e-mail já preenchido da conta salva).
+  const { adicionar, email: emailSalvo } = useLocalSearchParams<{ adicionar?: string; email?: string }>();
+  const adding = adicionar === "1";
+  const [mode, setMode] = useState<LoginMode>(adding ? (emailSalvo ? "email" : "inicio") : "recolhido");
+  const [form, setForm] = useState<LoginForm>({ email: emailSalvo ?? "", password: "" });
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<LoginField, string>>>({});
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // Chegou aqui porque o token expirou (useSessaoViewModel): avisa por que precisa entrar de novo.
+  const { sessao } = useLocalSearchParams<{ sessao?: string }>();
+  const [errorMessage, setErrorMessage] = useState<string | null>(() =>
+    sessao === "expirada" ? "Sua sessão expirou. Entre de novo." : null,
+  );
+
+  // Entrou: na troca de conta, os lembretes da conta anterior saem e volta ao Início (as abas
+  // remontam com a conta nova); no login normal, vai para o Início.
+  const entrou = (destino: "/" | "/completar-cadastro") => {
+    if (!adding) {
+      router.replace(destino);
+      return;
+    }
+    void notifications.clearReminders();
+    if (destino === "/") router.dismissTo("/");
+    else router.replace(destino);
+  };
 
   const submit = () => {
     if (loading || googleLoading) return;
@@ -56,7 +79,7 @@ export function useLoginViewModel(
     auth
       .login(form)
       .then(
-        () => router.replace("/"),
+        () => entrou("/"),
         (erro: unknown) => {
           if (erro instanceof ValidationError) setFieldErrors(erro.fields);
           else setErrorMessage(erro instanceof DomainError ? erro.message : "Erro inesperado. Tente de novo.");
@@ -73,7 +96,7 @@ export function useLoginViewModel(
       .loginWithGoogle()
       .then(
         // Primeiro login com Google: a conta nasce sem telefone e completa o cadastro antes do Início.
-        () => router.replace(auth.needsProfileCompletion() ? "/completar-cadastro" : "/"),
+        () => entrou(auth.needsProfileCompletion() ? "/completar-cadastro" : "/"),
         (erro: unknown) =>
           setErrorMessage(erro instanceof DomainError ? erro.message : "Erro inesperado. Tente de novo."),
       )
@@ -96,13 +119,14 @@ export function useLoginViewModel(
   );
 
   return [
-    { mode, form, fieldErrors, loading, googleLoading, errorMessage },
+    { mode, form, fieldErrors, loading, googleLoading, errorMessage, adding },
     {
       expand: () => {
         if (mode === "recolhido") setMode("inicio");
       },
       collapse: () => {
-        if (loading || googleLoading) return;
+        // Adicionando conta, o sheet fica aberto: cancelar é pelo botão Fechar.
+        if (loading || googleLoading || adding) return;
         setFieldErrors({});
         setErrorMessage(null);
         setMode("recolhido");
@@ -127,6 +151,11 @@ export function useLoginViewModel(
       loginWithGoogle,
       goRecoverPassword: () => router.push("/recuperar-senha"),
       goRegister: () => router.push("/cadastro"),
+      cancelAdd: () => {
+        if (loading || googleLoading) return;
+        if (router.canGoBack()) router.back();
+        else router.replace("/");
+      },
     },
   ];
 }

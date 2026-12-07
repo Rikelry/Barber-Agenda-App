@@ -652,6 +652,15 @@ export const componentSizes = {
         inspirationHeight: 196,
         statusDot: 8,
     },
+    /** carousel.md (M3 Expressive Carousel): altura padrão, indicadores e botões de controle. */
+    carousel: {
+        defaultHeight: 224,
+        indicatorSize: 8,
+        indicatorActiveWidth: 20,
+        indicatorInactiveOpacity: 0.45,
+        controlButton: 36,
+        contentOffsetY: 8,
+    },
     /** agenda.md (aba Trabalho): marca de dia com horários, coluna da hora, trilho da linha do tempo e bottom sheet. */
     agenda: {
         dayMark: 4,

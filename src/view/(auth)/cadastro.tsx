@@ -8,6 +8,7 @@ import { AccountTypeOption } from "@/view/components/accountTypeOption";
 import { BarbershopFields } from "@/view/components/barbershopFields";
 import { Button } from "@/view/components/button";
 import { FormScreen } from "@/view/components/formScreen";
+import { maskPhone, PHONE_MASK_MAX_LENGTH } from "@/view/components/format";
 import { PasswordField } from "@/view/components/passwordField";
 import { PhotoPicker } from "@/view/components/photoPicker";
 import { ScreenHeader } from "@/view/components/screenHeader";
@@ -105,8 +106,9 @@ const Cadastro = () => {
           <TextField
             label="Telefone celular"
             placeholder="Ex: (86) 99999-9999"
-            value={form.phone}
-            onChangeText={(t) => actions.setField("phone", t)}
+            value={maskPhone(form.phone)}
+            onChangeText={(t) => actions.setField("phone", maskPhone(t))}
+            maxLength={PHONE_MASK_MAX_LENGTH}
             errorText={fieldErrors.phone}
             keyboardType="phone-pad"
             autoComplete="tel"
@@ -152,7 +154,12 @@ const Cadastro = () => {
             Sua conta foi criada. Agora, os dados da barbearia.
           </Typography>
           <PhotoPicker uri={state.logoUri} label="Adicionar foto da barbearia" onPick={actions.pickLogo} />
-          <BarbershopFields values={state.barbershop} errors={state.barbershopErrors} onChange={actions.setBarbershopField} />
+          <BarbershopFields
+            values={state.barbershop}
+            errors={state.barbershopErrors}
+            onChange={actions.setBarbershopField}
+            nameMaxLength={state.barbershopNameMaxLength}
+          />
         </FormScreen>
       )}
     </SafeAreaView>

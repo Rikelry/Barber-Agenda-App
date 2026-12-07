@@ -1,30 +1,41 @@
-// Estados de tela exigidos pelo harness: carregando (esqueleto), erro (com tentar de novo) e
-// vazio. No estado de conteúdo não renderiza nada; a tela mostra os dados.
+// Estados de tela exigidos pelo harness: carregando (esqueleto da tela ou indicador circular), erro
+// (com tentar de novo) e vazio. No estado de conteúdo não renderiza nada; a tela mostra os dados.
 
-import { View } from "react-native";
+import type { ReactNode } from "react";
+import { ActivityIndicator, View } from "react-native";
 
 import { Button } from "@/view/components/button";
 import { Icon } from "@/view/components/icon";
+import { ListSkeleton } from "@/view/components/skeleton";
 import { useDesignSystem } from "@/view/components/themeProvider";
 import { Typography } from "@/view/components/typography";
-import { componentSizes } from "@/view/theme";
 
 export type ScreenStatus = "loading" | "error" | "empty" | "content";
 
 export type ScreenStateProps = {
     status: ScreenStatus;
     loadingLabel: string;
+    /**
+     * "skeleton" (padrão): três cards de lista. "spinner": indicador circular, para telas cujo
+     * conteúdo não é uma lista de cards (ex.: Meu portfólio, Meu perfil profissional).
+     */
+    loadingVariant?: "skeleton" | "spinner";
+    /**
+     * Esqueleto fiel ao layout da tela (skeleton.md), ex.: <HomeSkeleton />, <FormSkeleton />.
+     * Sem ele, usa o ListSkeleton (cards de lista). Ignorado com loadingVariant="spinner".
+     */
+    loadingSkeleton?: ReactNode;
     errorMessage?: string | null;
     onRetry?: () => void;
     emptyTitle: string;
     emptyMessage?: string;
 };
 
-const LINHAS_ESQUELETO = [0, 1, 2];
-
 export const ScreenState = ({
     status,
     loadingLabel,
+    loadingVariant = "skeleton",
+    loadingSkeleton,
     errorMessage,
     onRetry,
     emptyTitle,
@@ -35,6 +46,20 @@ export const ScreenState = ({
 
     if (status === "content") return null;
 
+    if (status === "loading" && loadingVariant === "spinner") {
+        return (
+            <View
+                accessible
+                accessibilityRole="progressbar"
+                accessibilityLabel={loadingLabel}
+                accessibilityState={{ busy: true }}
+                style={{ alignItems: "center", paddingVertical: spacing.xxxl }}
+            >
+                <ActivityIndicator testID="screen-state-spinner" size="large" color={colors.primary} />
+            </View>
+        );
+    }
+
     if (status === "loading") {
         return (
             <View
@@ -42,48 +67,8 @@ export const ScreenState = ({
                 accessibilityRole="progressbar"
                 accessibilityLabel={loadingLabel}
                 accessibilityState={{ busy: true }}
-                style={{ gap: spacing.md }}
             >
-                {LINHAS_ESQUELETO.map((i) => (
-                    <View
-                        key={i}
-                        style={{
-                            flexDirection: "row",
-                            gap: spacing.lg,
-                            padding: spacing.lg,
-                            minHeight: componentSizes.skeleton.card,
-                            borderRadius: theme.shapes.medium,
-                            backgroundColor: colors.surfaceContainerLow,
-                        }}
-                    >
-                        <View
-                            style={{
-                                width: componentSizes.thumbnail.card,
-                                height: componentSizes.thumbnail.card,
-                                borderRadius: theme.shapes.medium,
-                                backgroundColor: colors.surfaceContainerHighest,
-                            }}
-                        />
-                        <View style={{ flex: 1, gap: spacing.sm, justifyContent: "center" }}>
-                            <View
-                                style={{
-                                    width: "70%",
-                                    height: componentSizes.skeleton.line,
-                                    borderRadius: theme.shapes.extraSmall,
-                                    backgroundColor: colors.surfaceContainerHighest,
-                                }}
-                            />
-                            <View
-                                style={{
-                                    width: "45%",
-                                    height: componentSizes.skeleton.line,
-                                    borderRadius: theme.shapes.extraSmall,
-                                    backgroundColor: colors.surfaceContainerHighest,
-                                }}
-                            />
-                        </View>
-                    </View>
-                ))}
+                {loadingSkeleton ?? <ListSkeleton />}
             </View>
         );
     }

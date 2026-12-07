@@ -5,6 +5,7 @@
 import type { ComponentProps, ReactNode } from "react";
 import { View } from "react-native";
 
+import { maskPhone, PHONE_MASK_MAX_LENGTH } from "@/view/components/format";
 import { TextField } from "@/view/components/textField";
 import { useDesignSystem } from "@/view/components/themeProvider";
 import { Typography } from "@/view/components/typography";
@@ -27,9 +28,11 @@ export type BarbershopFieldsProps = {
     onChange: (field: keyof BarbershopFieldsValues, value: string) => void;
     /** Editar mostra complemento, cidade e estado; Nova só o essencial. */
     full?: boolean;
+    /** Limite do nome: o campo não aceita mais que isso e mostra o contador (ex.: 12/20). */
+    nameMaxLength?: number;
 };
 
-export const BarbershopFields = ({ values, errors, onChange, full = false }: BarbershopFieldsProps) => {
+export const BarbershopFields = ({ values, errors, onChange, full = false, nameMaxLength }: BarbershopFieldsProps) => {
     const { theme } = useDesignSystem();
     const { spacing } = theme;
     const campo = (
@@ -72,8 +75,20 @@ export const BarbershopFields = ({ values, errors, onChange, full = false }: Bar
     return (
         <View style={{ gap: spacing.lg }}>
             {secao("INFORMAÇÕES GERAIS")}
-            {campo("name", "Nome da barbearia", "Ex: Barbearia do Lucas")}
-            {campo("phone", "Telefone comercial", "Ex: (11) 98765-4321", { keyboardType: "phone-pad" })}
+            {campo(
+                "name",
+                "Nome da barbearia",
+                "Ex: Barbearia do Lucas",
+                nameMaxLength
+                    ? { maxLength: nameMaxLength, supportingText: `${values.name.length}/${nameMaxLength}` }
+                    : {},
+            )}
+            {campo("phone", "Telefone comercial", "Ex: (11) 98765-4321", {
+                keyboardType: "phone-pad",
+                maxLength: PHONE_MASK_MAX_LENGTH,
+                value: maskPhone(values.phone),
+                onChangeText: (t) => onChange("phone", maskPhone(t)),
+            })}
 
             {secao("ENDEREÇO")}
             {campo("cep", "CEP", "Ex: 01311-000", { keyboardType: "number-pad" })}

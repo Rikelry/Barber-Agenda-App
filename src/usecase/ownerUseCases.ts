@@ -1,6 +1,6 @@
 import type { IBarbershopDataSource } from "@/model/datasources/iBarbershopDataSource";
 import type { Address } from "@/model/entities/address";
-import type { Barbershop } from "@/model/entities/barbershop";
+import { BARBERSHOP_NAME_MAX_LENGTH, type Barbershop } from "@/model/entities/barbershop";
 import type { Professional } from "@/model/entities/professional";
 import type { Service } from "@/model/entities/service";
 import { DomainError, ValidationError } from "@/model/errors";
@@ -79,6 +79,7 @@ const falhar = <C extends string>(erros: Partial<Record<C, string>>) => {
 const validarBarbearia = (f: BarbershopForm) => {
   const e: Partial<Record<BarbershopField, string>> = {};
   if (f.name.trim().length < 3) e.name = "Informe o nome da barbearia.";
+  else if (f.name.trim().length > BARBERSHOP_NAME_MAX_LENGTH) e.name = `Use no máximo ${BARBERSHOP_NAME_MAX_LENGTH} caracteres.`;
   if (digitos(f.phone).length < 10 || digitos(f.phone).length > 11) e.phone = "Informe o telefone com DDD.";
   if (digitos(f.cep) && digitos(f.cep).length !== 8) e.cep = "O CEP tem 8 números.";
   if (!f.street.trim()) e.street = "Informe a rua.";
@@ -98,7 +99,11 @@ const validarProfissional = (f: ProfessionalForm, novo: boolean) => {
   falhar(e);
 };
 
-const numero = (t: string) => Number(t.replace(",", ".").replace(/[^\d.]/g, ""));
+// "80,00", "1.234,50" (máscara de preço, com ponto de milhar) ou "45". Com vírgula, o ponto é de milhar.
+const numero = (t: string) => {
+  const decimal = t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t;
+  return Number(decimal.replace(/[^\d.]/g, ""));
+};
 
 const validarServico = (f: ServiceForm) => {
   const e: Partial<Record<ServiceField, string>> = {};
@@ -127,10 +132,10 @@ export class OwnerUseCases implements IOwnerUseCases {
   }
 
   async listMyBarbershops(search = "", now: Date = new Date()): Promise<OwnedBarbershop[]> {
-    const dono = this.usuarioId();
+    this.usuarioId();
     const termo = normalizar(search);
-    const minhas = (await this.barbershops.listBarbershops())
-      .filter((b) => b.ownerId === dono)
+    // Inclui as barbearias em análise ou recusadas (issue #30): a listagem pública só traz aprovadas.
+    const minhas = (await this.barbershops.listMyBarbershops())
       .filter((b) => !termo || normalizar(`${b.name} ${b.address}`).includes(termo))
       .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
     const agora = now.getHours() * 60 + now.getMinutes();

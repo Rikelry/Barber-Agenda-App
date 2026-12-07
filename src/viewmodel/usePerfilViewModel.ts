@@ -6,7 +6,7 @@ import type { Barbershop } from "@/model/entities/barbershop";
 import type { UserRole } from "@/model/entities/session";
 import type { User } from "@/model/entities/user";
 import { DomainError, ValidationError } from "@/model/errors";
-import type { IAuthUseCases } from "@/usecase/iAuthUseCases";
+import type { AccountOption, IAuthUseCases } from "@/usecase/iAuthUseCases";
 import type { INotificationUseCases } from "@/usecase/iNotificationUseCases";
 import type { IOwnerUseCases } from "@/usecase/iOwnerUseCases";
 import type { IProfileUseCases, ProfileField, ProfileForm } from "@/usecase/iProfileUseCases";
@@ -30,6 +30,8 @@ export type PerfilState = {
   isOwner: boolean;
   /** Profissional de alguma barbearia: mostra TRABALHO (a agenda é a aba Trabalho). */
   isProfessional: boolean;
+  /** Administrador: mostra ADMINISTRAÇÃO com as barbearias em análise (issue #30). */
+  isAdmin: boolean;
   /** Barbearia do dono mostrada em MINHA BARBEARIA (a primeira, em ordem alfabética). */
   barbershop: Barbershop | null;
   /** Quantas outras barbearias o dono tem (a agenda delas fica na aba Trabalho). */
@@ -41,6 +43,14 @@ export type PerfilState = {
   deleting: boolean;
   /** Erro ao excluir a conta, mostrado na própria confirmação. */
   deleteError: string | null;
+  /** Folha "Trocar de conta" aberta (issue #33). */
+  accountsOpen: boolean;
+  /** Contas salvas no aparelho, a em uso primeiro. */
+  accounts: AccountOption[];
+  /** Conta sendo aberta (trocar) ou removida da lista. */
+  busyAccountId: string | null;
+  /** Erro na folha de contas. */
+  accountsError: string | null;
 };
 
 export type PerfilActions = {
@@ -54,6 +64,7 @@ export type PerfilActions = {
   goBack: () => void;
   openWorkplace: () => void;
   openPortfolio: () => void;
+  openModeration: () => void;
   /** Informações da barbearia (nome, telefone, endereço e foto). */
   openBarbershop: () => void;
   openHours: () => void;
@@ -67,6 +78,15 @@ export type PerfilActions = {
   dismissDelete: () => void;
   /** Exclui a conta de vez e volta para o login. */
   deleteAccount: () => void;
+  /** Abre a folha "Trocar de conta" com as contas salvas. */
+  openAccounts: () => void;
+  closeAccounts: () => void;
+  /** Passa a usar a conta; com token vencido, abre a entrada com o e-mail dela. */
+  selectAccount: (account: AccountOption) => void;
+  /** Entra em outra conta sem sair desta (cancelar volta para cá). */
+  addAccount: () => void;
+  /** Tira uma conta que não está em uso da lista do aparelho. */
+  removeAccount: (account: AccountOption) => void;
 };
 
 const FORM_VAZIO: ProfileForm = { name: "", phone: "", currentPassword: "", newPassword: "" };
@@ -93,6 +113,7 @@ export function usePerfilViewModel(
   const [roles, setRoles] = useState<UserRole[]>(() => [...(auth.getSession()?.roles ?? [])]);
   const isOwner = roles.includes("owner");
   const isProfessional = roles.includes("profissional");
+  const isAdmin = roles.includes("admin");
   const [barbershop, setBarbershop] = useState<Barbershop | null>(null);
   const [otherBarbershops, setOtherBarbershops] = useState(0);
   const [confirmingLogout, setConfirmingLogout] = useState(false);
@@ -166,11 +187,61 @@ export function usePerfilViewModel(
       .finally(() => setSaving(false));
   };
 
+  const [accountsOpen, setAccountsOpen] = useState(false);
+  const [accounts, setAccounts] = useState<AccountOption[]>([]);
+  const [busyAccountId, setBusyAccountId] = useState<string | null>(null);
+  const [accountsError, setAccountsError] = useState<string | null>(null);
+
+  // Sai só da conta em uso. Com outra conta salva válida, passa para ela; as abas remontam com a
+  // conta nova (useContaAtualViewModel) e o Início sincroniza os lembretes dela.
   const sair = () => {
     // Os lembretes são da conta que saiu: não devem tocar para a próxima pessoa.
-    notifications.clearReminders();
-    auth.logout();
-    router.replace("/login");
+    void notifications.clearReminders();
+    auth.signOut().then(
+      (proxima) => (proxima ? router.navigate("/") : router.replace("/login")),
+      () => router.replace("/login"),
+    );
+  };
+
+  const carregarContas = () =>
+    auth.listAccounts().then(
+      (lista) => {
+        setAccounts(lista);
+        setAccountsError(null);
+      },
+      (erro: unknown) => setAccountsError(mensagem(erro)),
+    );
+
+  const selectAccount = (conta: AccountOption) => {
+    if (busyAccountId) return;
+    if (conta.active) {
+      setAccountsOpen(false);
+      return;
+    }
+    if (conta.needsLogin) {
+      setAccountsOpen(false);
+      router.push({ pathname: "/login", params: { adicionar: "1", email: conta.email } });
+      return;
+    }
+    setBusyAccountId(conta.userId);
+    setAccountsError(null);
+    void notifications.clearReminders();
+    auth
+      .switchAccount(conta.userId)
+      .then(
+        () => router.navigate("/"),
+        (erro: unknown) => {
+          // Continua na conta atual: os lembretes dela voltam.
+          void notifications.syncAppointmentReminders().catch(() => undefined);
+          if (erro instanceof DomainError && erro.code === "REAUTH_REQUIRED") {
+            setAccountsOpen(false);
+            router.push({ pathname: "/login", params: { adicionar: "1", email: conta.email } });
+            return;
+          }
+          setAccountsError(mensagem(erro));
+        },
+      )
+      .finally(() => setBusyAccountId(null));
   };
 
   const deleteAccount = () => {
@@ -197,12 +268,17 @@ export function usePerfilViewModel(
       roles,
       isOwner,
       isProfessional,
+      isAdmin,
       barbershop,
       otherBarbershops,
       confirmingLogout,
       confirmingDelete,
       deleting,
       deleteError,
+      accountsOpen,
+      accounts,
+      busyAccountId,
+      accountsError,
     },
     {
       setField: (field, value) => {
@@ -215,6 +291,7 @@ export function usePerfilViewModel(
       save,
       openWorkplace: () => router.push("/meu-trabalho"),
       openPortfolio: () => router.push("/portfolio"),
+      openModeration: () => router.push("/moderacao"),
       registerBarbershop: () => router.push("/minhas-barbearias/nova"),
       openPersonalData: () => router.push("/perfil/dados"),
       openBarbershop: () => {
@@ -242,6 +319,27 @@ export function usePerfilViewModel(
         setConfirmingDelete(true);
       },
       dismissDelete: () => setConfirmingDelete(false),
+      openAccounts: () => {
+        setAccountsError(null);
+        setAccountsOpen(true);
+        void carregarContas();
+      },
+      closeAccounts: () => {
+        if (!busyAccountId) setAccountsOpen(false);
+      },
+      selectAccount,
+      addAccount: () => {
+        setAccountsOpen(false);
+        router.push({ pathname: "/login", params: { adicionar: "1" } });
+      },
+      removeAccount: (conta) => {
+        if (busyAccountId || conta.active) return;
+        setBusyAccountId(conta.userId);
+        auth
+          .removeAccount(conta.userId)
+          .then(carregarContas, (erro: unknown) => setAccountsError(mensagem(erro)))
+          .finally(() => setBusyAccountId(null));
+      },
       deleteAccount,
       retry: () => {
         setStatus("loading");

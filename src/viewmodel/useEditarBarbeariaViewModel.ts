@@ -7,6 +7,7 @@ import type { LocalFile } from "@/model/services/iApiService";
 import type { IImagePickerService } from "@/model/services/iImagePickerService";
 import type { BarbershopField, BarbershopForm, IOwnerUseCases } from "@/usecase/iOwnerUseCases";
 import { FORM_BARBEARIA_VAZIO } from "@/viewmodel/useNovaBarbeariaViewModel";
+import { BARBERSHOP_NAME_MAX_LENGTH, type Barbershop } from "@/model/entities/barbershop";
 
 export type EditarBarbeariaStatus = "loading" | "error" | "content";
 
@@ -18,6 +19,10 @@ export type EditarBarbeariaState = {
   saving: boolean;
   successMessage: string | null;
   errorMessage: string | null;
+  /** Limite de caracteres do nome da barbearia (o campo não deixa passar e mostra o contador). */
+  barbershopNameMaxLength: number;
+  /** Em análise ou recusada (issue #30); null quando aprovada. */
+  moderation: { status: "pendente" | "rejeitada"; reason: string | null } | null;
 };
 
 export type EditarBarbeariaActions = {
@@ -36,6 +41,11 @@ const formatarTelefone = (telefone: string) => {
   return telefone;
 };
 
+const moderacaoDe = (b: Barbershop): EditarBarbeariaState["moderation"] =>
+  b.moderationStatus === "pendente" || b.moderationStatus === "rejeitada"
+    ? { status: b.moderationStatus, reason: b.rejectionReason ?? null }
+    : null;
+
 export function useEditarBarbeariaViewModel(
   useCases: IOwnerUseCases = ownerUseCases,
   picker: IImagePickerService = imagePicker,
@@ -49,12 +59,14 @@ export function useEditarBarbeariaViewModel(
   const [saving, setSaving] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [moderation, setModeration] = useState<EditarBarbeariaState["moderation"]>(null);
 
   const carregar = useCallback(() => {
     useCases.getBarbershopForm(id).then(
       ({ barbershop, form: dados }) => {
         setForm({ ...dados, phone: formatarTelefone(dados.phone) });
         setFotoAtual(barbershop.avatarUrl);
+        setModeration(moderacaoDe(barbershop));
         setErrorMessage(null);
         setStatus("content");
       },
@@ -81,7 +93,10 @@ export function useEditarBarbeariaViewModel(
           setFotoAtual(salva.avatarUrl);
           setLogo(null);
           setFieldErrors({});
-          setSuccessMessage("Alterações salvas.");
+          // Recusada e corrigida: o servidor devolve para análise.
+          const reenviada = moderation?.status === "rejeitada" && salva.moderationStatus === "pendente";
+          setModeration(moderacaoDe(salva));
+          setSuccessMessage(reenviada ? "Alterações salvas. A barbearia voltou para análise." : "Alterações salvas.");
         },
         (erro: unknown) => {
           if (erro instanceof ValidationError) setFieldErrors(erro.fields);
@@ -93,7 +108,17 @@ export function useEditarBarbeariaViewModel(
 
 
   return [
-    { status, form, fieldErrors, logoUri: logo?.uri ?? fotoAtual, saving, successMessage, errorMessage },
+    {
+      status,
+      form,
+      fieldErrors,
+      logoUri: logo?.uri ?? fotoAtual,
+      saving,
+      successMessage,
+      errorMessage,
+      barbershopNameMaxLength: BARBERSHOP_NAME_MAX_LENGTH,
+      moderation,
+    },
     {
       setField: (field, value) => {
         setForm((f) => ({ ...f, [field]: value }));

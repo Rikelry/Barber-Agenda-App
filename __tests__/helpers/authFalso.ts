@@ -22,6 +22,12 @@ export const authFalso = (): jest.Mocked<IAuthUseCases> => ({
   resetPassword: jest.fn(async () => undefined),
   logout: jest.fn(),
   refreshSession: jest.fn(async () => SESSAO),
+  onSessionExpired: jest.fn(() => () => undefined),
+  listAccounts: jest.fn(async () => []),
+  switchAccount: jest.fn(async () => SESSAO),
+  removeAccount: jest.fn(async () => undefined),
+  signOut: jest.fn(async () => null),
+  onAccountChange: jest.fn(() => () => undefined),
 });
 
 /** Executa uma ação da ViewModel dentro de act (a v14 da Testing Library exige await). */

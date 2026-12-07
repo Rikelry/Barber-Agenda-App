@@ -2,6 +2,8 @@
 // (rede, 400 de validação, 401, 404, 409, 429, 5xx, JSON inválido) em DomainError com
 // mensagem pronta para a tela.
 
+import { Platform } from "react-native";
+
 import { DomainError, ValidationError } from "@/model/errors";
 import type { IApiService, LocalFile } from "@/model/services/iApiService";
 import type { IAuthSessionService } from "@/model/services/iAuthSessionService";
@@ -13,6 +15,7 @@ export const API_BASE_URL = (process.env.EXPO_PUBLIC_API_URL ?? "http://localhos
 );
 
 const TIMEOUT_MS = 15000;
+const UPLOAD_TIMEOUT_MS = 45000;
 
 type ErrorBody = { error?: unknown; message?: unknown; details?: unknown };
 
@@ -60,14 +63,38 @@ export class HttpClient implements IApiService {
   async upload<T>(path: string, file: LocalFile, fields: Record<string, string> = {}): Promise<T> {
     const form = new FormData();
     for (const [chave, valor] of Object.entries(fields)) form.append(chave, valor);
-    if (file.uri.startsWith("blob:") || file.uri.startsWith("data:")) {
-      // Web: o seletor devolve um blob; o fetch precisa do arquivo em si.
-      const blob = await (await fetch(file.uri)).blob();
+
+    if (Platform.OS === "web" || file.uri.startsWith("blob:") || file.uri.startsWith("data:")) {
+      // Web: o seletor devolve um blob/data URL; o fetch precisa do Blob em si.
+      let blob: Blob;
+      try {
+        const respostaArquivo = await fetch(file.uri);
+        if (!respostaArquivo.ok) throw new Error(`HTTP ${respostaArquivo.status}`);
+        blob = await respostaArquivo.blob();
+      } catch {
+        throw new DomainError("Não foi possível ler a imagem escolhida. Tente selecionar outra foto.", "INVALID_DATA");
+      }
       form.append("file", blob, file.name);
     } else {
-      // Android/iOS: o React Native lê o arquivo a partir da uri.
-      form.append("file", { uri: file.uri, name: file.name, type: file.mimeType } as unknown as Blob);
+      // Android/iOS: no Expo SDK 58+ o fetch global é o expo/fetch, que rejeita o objeto legado
+      // { uri } no FormData com "Unsupported FormDataPart implementation" e aceita Blob ou um
+      // objeto com bytes(). Lemos os bytes via fetch(file.uri) e mantemos uri/name/type também.
+      let bytes: Uint8Array;
+      try {
+        const respostaArquivo = await fetch(file.uri);
+        if (!respostaArquivo.ok) throw new Error(`HTTP ${respostaArquivo.status}`);
+        bytes = new Uint8Array(await respostaArquivo.arrayBuffer());
+      } catch {
+        throw new DomainError("Não foi possível ler a imagem escolhida. Tente selecionar outra foto.", "INVALID_DATA");
+      }
+      form.append("file", {
+        uri: file.uri,
+        name: file.name,
+        type: file.mimeType,
+        bytes: () => bytes,
+      } as unknown as Blob);
     }
+
     return this.request<T>("POST", path, form);
   }
 
@@ -85,7 +112,7 @@ export class HttpClient implements IApiService {
         method,
         headers,
         ...(payload !== undefined && { body: multipart ? payload : JSON.stringify(payload) }),
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(multipart ? UPLOAD_TIMEOUT_MS : TIMEOUT_MS),
       });
     } catch {
       throw new DomainError("Sem conexão com o servidor. Verifique a internet e tente de novo.", "NETWORK");
@@ -114,6 +141,9 @@ export class HttpClient implements IApiService {
       throw new ValidationError({ currentPassword: messageFrom(body) ?? "Senha atual incorreta." });
     }
     if (response.status === 401) {
+      // Token expirado ou inválido numa chamada autenticada: a sessão acabou. Erros de login e de
+      // senha atual também são 401, mas não encerram a sessão.
+      if (token && error !== "INVALID_CREDENTIALS") this.session.expire();
       const padrao =
         error === "INVALID_CREDENTIALS" ? "E-mail ou senha inválidos." : "Entre na sua conta para continuar.";
       throw new DomainError(messageFrom(body) ?? padrao, "UNAUTHORIZED");

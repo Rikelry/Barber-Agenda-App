@@ -34,6 +34,11 @@ export class AtualizarBarbeariaUseCase implements IAtualizarBarbeariaUseCase {
       return barbearia
     }
 
-    return this.barbeariaRepository.atualizar(id, payload)
+    const atualizada = await this.barbeariaRepository.atualizar(id, payload)
+    // Recusada e corrigida pelo dono: volta para a fila de análise (issue #30).
+    if (barbearia.moderationStatus === 'rejeitada') {
+      return this.barbeariaRepository.moderar(id, { status: 'pendente', reviewedBy: null, rejectionReason: null })
+    }
+    return atualizada
   }
 }

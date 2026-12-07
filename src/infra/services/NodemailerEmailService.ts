@@ -1,6 +1,9 @@
 // @servidor — servidor Express. Não é código do MVVM do app e não está sujeito às suas regras.
 import nodemailer from 'nodemailer'
-import { IEmailService } from '../../model/services/IEmailService'
+import { BarbeariaParaAnalise, DenunciaFoto, IEmailService, ResultadoModeracao } from '../../model/services/IEmailService'
+
+const escapar = (t: string) =>
+  t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string)
 
 /**
  * Implementação do envio de e-mail via Gmail (SMTP), usando Nodemailer.
@@ -30,6 +33,59 @@ export class NodemailerEmailService implements IEmailService {
         <p><a href="${linkRedefinicao}">Clique aqui para criar uma nova senha</a></p>
         <p>Este link expira em 30 minutos. Se você não pediu isso, pode ignorar este e-mail.</p>
       `,
+    })
+  }
+
+  /** A denúncia vai para a caixa do próprio suporte (EMAIL_USER), que analisa e remove se for o caso. */
+  async enviarDenunciaFoto(d: DenunciaFoto): Promise<void> {
+    await this.transporter.sendMail({
+      from: `"Barber Agenda" <${process.env.EMAIL_USER}>`,
+      to: process.env.EMAIL_USER,
+      subject: `Denúncia de foto do portfólio (${d.fotoId})`,
+      html: `
+        <p>Uma foto do portfólio foi denunciada no app.</p>
+        <ul>
+          <li><b>Foto:</b> <a href="${escapar(d.imageUrl)}">${escapar(d.imageUrl)}</a> (id ${escapar(d.fotoId)})</li>
+          <li><b>Publicada por:</b> ${escapar(d.profissional)} (barbearia ${escapar(d.barbershopId)})</li>
+          <li><b>Denunciada por:</b> ${escapar(d.denuncianteEmail)} (usuário ${escapar(d.denuncianteId)})</li>
+          <li><b>Motivo:</b> ${d.motivo ? escapar(d.motivo) : 'não informado'}</li>
+        </ul>
+        <p>Para remover, apague a linha da tabela portfolio_fotos com esse id.</p>
+      `,
+    })
+  }
+
+  async enviarBarbeariaParaAnalise(b: BarbeariaParaAnalise): Promise<void> {
+    await this.transporter.sendMail({
+      from: `"Barber Agenda" <${process.env.EMAIL_USER}>`,
+      to: process.env.EMAIL_USER,
+      subject: `Barbearia aguardando análise: ${b.nome}`,
+      html: `
+        <p>Uma barbearia nova foi cadastrada e está aguardando análise.</p>
+        <ul>
+          <li><b>Nome:</b> ${escapar(b.nome)} (id ${escapar(b.barbershopId)})</li>
+          <li><b>Endereço:</b> ${escapar(b.endereco)}</li>
+          <li><b>Telefone:</b> ${escapar(b.telefone)}</li>
+          <li><b>Foto:</b> ${b.avatarUrl ? `<a href="${escapar(b.avatarUrl)}">${escapar(b.avatarUrl)}</a>` : 'sem foto'}</li>
+          <li><b>Dono:</b> ${escapar(b.donoNome)} (${escapar(b.donoEmail)})</li>
+        </ul>
+        <p>Para aprovar ou recusar, entre no app com uma conta de administrador: Perfil &rsaquo; Barbearias em análise.</p>
+      `,
+    })
+  }
+
+  async enviarResultadoModeracao(r: ResultadoModeracao): Promise<void> {
+    await this.transporter.sendMail({
+      from: `"Barber Agenda" <${process.env.EMAIL_USER}>`,
+      to: r.destinatario,
+      subject: r.aprovada ? `${r.nomeBarbearia} foi aprovada no Barber Agenda` : `${r.nomeBarbearia} não foi aprovada no Barber Agenda`,
+      html: r.aprovada
+        ? `<p>Boa notícia: <b>${escapar(r.nomeBarbearia)}</b> foi aprovada e já aparece para os clientes no app.</p>`
+        : `
+          <p><b>${escapar(r.nomeBarbearia)}</b> não foi aprovada.</p>
+          <p><b>Motivo:</b> ${escapar(r.motivo ?? 'não informado')}</p>
+          <p>Corrija os dados em Minhas barbearias e salve: ela volta para análise.</p>
+        `,
     })
   }
 }

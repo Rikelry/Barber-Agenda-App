@@ -54,6 +54,12 @@ const casosHome = (): jest.Mocked<IHomeUseCases> => ({
   filterHighlights: jest.fn((lista: BarbershopHighlight[], categoria) =>
     lista.filter((h) => !categoria || h.categories.includes(categoria)),
   ),
+  getServiceInspirationImages: jest.fn(async () => []),
+  buildInspirationGallery: jest.fn(() => []),
+  buildInspirationCategories: jest.fn(() => [
+    { category: "cabelo", label: "Cabelo", description: "Cortes, degradês e estilos.", coverImageUrl: null, photoCount: 0 },
+    { category: "barba", label: "Barba", description: "Barboterapia, alinhamento e navalha.", coverImageUrl: null, photoCount: 0 },
+  ]),
 });
 
 const agenda = (): IAppointmentUseCases =>
@@ -92,6 +98,14 @@ const autenticado = (logado = true): jest.Mocked<IAuthUseCases> => ({
   resetPassword: jest.fn(async () => undefined),
   logout: jest.fn(),
   refreshSession: jest.fn(async () => null),
+  onSessionExpired: jest.fn(() => () => undefined),
+  listAccounts: jest.fn(async () => []),
+  switchAccount: jest.fn(async () => {
+    throw new Error("não usado");
+  }),
+  removeAccount: jest.fn(async () => undefined),
+  signOut: jest.fn(async () => null),
+  onAccountChange: jest.fn(() => () => undefined),
 });
 
 describe("useHomeViewModel", () => {
@@ -141,11 +155,13 @@ describe("useHomeViewModel", () => {
       result.current[1].goProfile();
       result.current[1].openAppointments();
       result.current[1].openHighlight("b1");
+      result.current[1].openInspirationCategory("barba");
       result.current[1].openAllInspirations();
     });
     expect(mockNavigate).toHaveBeenCalledWith("/perfil");
     expect(mockNavigate).toHaveBeenCalledWith("/agendamentos");
     expect(mockPush).toHaveBeenCalledWith({ pathname: "/barbearia/[id]", params: { id: "b1" } });
+    expect(mockPush).toHaveBeenCalledWith({ pathname: "/inspiracoes", params: { category: "barba" } });
     expect(mockPush).toHaveBeenCalledWith("/inspiracoes");
   });
 

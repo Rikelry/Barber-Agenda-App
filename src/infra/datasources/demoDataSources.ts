@@ -10,10 +10,11 @@ import type {
   ProfessionalIdentity,
 } from "@/model/datasources/iProfessionalDataSource";
 import type { AgendaAppointment } from "@/model/entities/agendaAppointment";
-import type { Barbershop } from "@/model/entities/barbershop";
+import type { Barbershop, BarbershopForReview } from "@/model/entities/barbershop";
 import type { BusinessHours } from "@/model/entities/businessHours";
 import type { IAuthDataSource } from "@/model/datasources/iAuthDataSource";
 import type { BarbershopSummary, IBarbershopDataSource } from "@/model/datasources/iBarbershopDataSource";
+import type { IModerationDataSource, ModerationDecision } from "@/model/datasources/iModerationDataSource";
 import type { IPortfolioDataSource } from "@/model/datasources/iPortfolioDataSource";
 import type { IUserDataSource, ProfileUpdate } from "@/model/datasources/iUserDataSource";
 import type { User } from "@/model/entities/user";
@@ -386,6 +387,11 @@ export class DemoBarbershopDataSource implements IBarbershopDataSource {
     return DEMO_BARBERSHOPS.map((b) => ({ ...b }));
   }
 
+  async listMyBarbershops(): Promise<Barbershop[]> {
+    await demoAtraso();
+    return DEMO_BARBERSHOPS.filter((b) => b.ownerId === "demo-dono").map((b) => ({ ...b }));
+  }
+
   async getBarbershop(id: string): Promise<Barbershop> {
     await demoAtraso();
     const barbearia = DEMO_BARBERSHOPS.find((b) => b.id === id);
@@ -672,6 +678,10 @@ export class DemoPortfolioDataSource implements IPortfolioDataSource {
   async remove(): Promise<void> {
     throw demoSomenteLeitura();
   }
+
+  async report(): Promise<void> {
+    throw demoSomenteLeitura();
+  }
 }
 
 /** Modo demonstração: os dados pessoais de quem está logado (cliente, barbeiro ou dono). */
@@ -693,5 +703,42 @@ export class DemoUserDataSource implements IUserDataSource {
 
   async deleteAccount(): Promise<void> {
     throw demoSomenteLeitura();
+  }
+}
+
+/** Fila de moderação de exemplo: uma barbearia nova esperando análise. */
+export class DemoModerationDataSource implements IModerationDataSource {
+  private fila: BarbershopForReview[] = [
+    {
+      barbershop: {
+        id: "demo-nova",
+        name: "Barbearia Nova",
+        address: "Rua das Flores, 100 - Centro",
+        phone: "86999990000",
+        avatarUrl: null,
+        ownerId: "demo-felipe",
+        moderationStatus: "pendente",
+      },
+      ownerName: "Felipe",
+      ownerEmail: "felipe@exemplo.com",
+      submittedAt: new Date(),
+    },
+  ];
+
+  async listPending(): Promise<BarbershopForReview[]> {
+    await demoAtraso();
+    return this.fila.map((f) => ({ ...f }));
+  }
+
+  async moderate(barbershopId: string, decision: ModerationDecision, reason: string | null): Promise<Barbershop> {
+    await demoAtraso();
+    const item = this.fila.find((f) => f.barbershop.id === barbershopId);
+    if (!item) throw naoEncontrada();
+    this.fila = this.fila.filter((f) => f !== item);
+    return {
+      ...item.barbershop,
+      moderationStatus: decision === "aprovar" ? "aprovada" : "rejeitada",
+      rejectionReason: decision === "aprovar" ? null : reason,
+    };
   }
 }

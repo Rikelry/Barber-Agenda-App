@@ -22,6 +22,8 @@ export interface IBarbershopDataSource {
   listBarbershops(): Promise<Barbershop[]>;
   listBarbershopSummaries(): Promise<BarbershopSummary[]>;
   getBarbershop(id: string): Promise<Barbershop>;
+  /** As do usuário logado em qualquer status de moderação (Minhas barbearias). */
+  listMyBarbershops(): Promise<Barbershop[]>;
   listProfessionals(barbershopId: string): Promise<Professional[]>;
   getProfessional(barbershopId: string, professionalId: string): Promise<Professional>;
   listServices(barbershopId: string): Promise<Service[]>;

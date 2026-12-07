@@ -5,6 +5,7 @@ import type { IAuthSessionService } from "@/model/services/iAuthSessionService";
 export class MemoryAuthSessionService implements IAuthSessionService {
   private token: string | null = null;
   private session: Session | null = null;
+  private readonly ouvintes = new Set<() => void>();
 
   getToken(): string | null {
     return this.token;
@@ -22,5 +23,18 @@ export class MemoryAuthSessionService implements IAuthSessionService {
   setSession(session: Session | null): void {
     this.session = session;
     this.token = session?.token ?? null;
+  }
+
+  expire(): void {
+    if (this.token === null) return;
+    this.setSession(null);
+    this.ouvintes.forEach((ouvinte) => ouvinte());
+  }
+
+  onExpired(listener: () => void): () => void {
+    this.ouvintes.add(listener);
+    return () => {
+      this.ouvintes.delete(listener);
+    };
   }
 }

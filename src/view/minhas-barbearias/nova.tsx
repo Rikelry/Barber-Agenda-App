@@ -28,6 +28,10 @@ const NovaBarbearia = () => {
                 {state.errorMessage}
               </Typography>
             ) : null}
+            <Typography variant="bodySmall" color="onSurfaceVariant">
+              A barbearia passa por uma análise antes de aparecer para os clientes. Enquanto isso, você já pode configurar
+              serviços, horários e equipe.
+            </Typography>
             <Button variant="filled" size="medium" fullWidth onPress={actions.submit} disabled={state.saving} style={pilula}>
               {state.saving ? "Criando..." : "Criar barbearia"}
             </Button>
@@ -41,7 +45,12 @@ const NovaBarbearia = () => {
           title={state.form.name.trim()}
           subtitle={state.logoUri ? "Toque na foto para trocar" : "Toque para adicionar uma foto"}
         />
-        <BarbershopFields values={state.form} errors={state.fieldErrors} onChange={actions.setField} />
+        <BarbershopFields
+          values={state.form}
+          errors={state.fieldErrors}
+          onChange={actions.setField}
+          nameMaxLength={state.barbershopNameMaxLength}
+        />
       </FormScreen>
     </SafeAreaView>
   );

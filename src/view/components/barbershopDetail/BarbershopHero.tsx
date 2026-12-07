@@ -78,7 +78,17 @@ export const BarbershopHero = ({
                 width="100%"
                 height="100%"
                 radius={theme.shapes.none}
-                placeholder={<Icon name="store" size={spacing.giant} color={colors.onPrimaryContainer} />}
+                placeholder={
+                    // Sem foto: o ícone fica no alto, na linha do voltar, para não ficar por baixo do nome.
+                    <View
+                        style={[
+                            StyleSheet.absoluteFill,
+                            { alignItems: "center", paddingTop: insets.top + spacing.sm + (componentSizes.touchTarget - spacing.xxxl) / 2 },
+                        ]}
+                    >
+                        <Icon name="store" size={spacing.xxxl} color={colors.onPrimaryContainer} />
+                    </View>
+                }
             />
             <Image
                 source={DEGRADE}

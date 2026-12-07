@@ -6,6 +6,7 @@
 import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { AccountSwitcherSheet } from "@/view/components/accountSwitcher";
 import { Avatar } from "@/view/components/avatar";
 import { Button } from "@/view/components/button";
 import { Icon } from "@/view/components/icon";
@@ -13,6 +14,7 @@ import { MainTabBar } from "@/view/components/mainTabBar";
 import { ProfileBarbershopCard, ProfileMenuItem, ProfileSection } from "@/view/components/profileMenu";
 import { ScreenHeader } from "@/view/components/screenHeader";
 import { ScreenState } from "@/view/components/screenState";
+import { ProfileSkeleton } from "@/view/components/skeleton";
 import { useDesignSystem } from "@/view/components/themeProvider";
 import { Typography } from "@/view/components/typography";
 import { usePerfilViewModel } from "@/viewmodel/usePerfilViewModel";
@@ -26,6 +28,7 @@ const PAPEIS = [
   { role: "cliente", label: "Cliente", icon: "person" },
   { role: "profissional", label: "Profissional", icon: "scissors" },
   { role: "owner", label: "Dono", icon: "store" },
+  { role: "admin", label: "Administrador", icon: "lock" },
 ] as const;
 
 const Perfil = () => {
@@ -43,6 +46,7 @@ const Perfil = () => {
           <ScreenState
             status={state.status === "content" ? "error" : state.status}
             loadingLabel="Carregando perfil"
+            loadingSkeleton={<ProfileSkeleton below="menu" />}
             errorMessage={state.errorMessage}
             onRetry={actions.retry}
             emptyTitle=""
@@ -94,6 +98,12 @@ const Perfil = () => {
                 description="Nome, telefone e e-mail"
                 onPress={actions.openPersonalData}
               />
+              <ProfileMenuItem
+                icon="group"
+                title="Trocar de conta"
+                description="Use outra conta sem sair desta"
+                onPress={actions.openAccounts}
+              />
             </ProfileSection>
 
             {/* Trabalho (profissionais) */}
@@ -106,6 +116,18 @@ const Perfil = () => {
                   onPress={actions.openWorkplace}
                 />
                 <ProfileMenuItem icon="photos" title="Meu portfólio" description="Fotos dos seus cortes" onPress={actions.openPortfolio} />
+              </ProfileSection>
+            ) : null}
+
+            {/* Administração: moderação de barbearias novas (issue #30) */}
+            {state.isAdmin ? (
+              <ProfileSection title="Administração">
+                <ProfileMenuItem
+                  icon="checkCircle"
+                  title="Barbearias em análise"
+                  description="Aprove ou recuse barbearias novas"
+                  onPress={actions.openModeration}
+                />
               </ProfileSection>
             ) : null}
 
@@ -186,7 +208,7 @@ const Perfil = () => {
                     Sair da conta?
                   </Typography>
                   <Typography variant="bodyMedium" color="onSurfaceVariant">
-                    Você vai precisar entrar de novo com e-mail e senha.
+                    Você sai desta conta neste aparelho. Se tiver outra conta salva em Trocar de conta, o app passa para ela.
                   </Typography>
                   <View style={{ flexDirection: "row", gap: spacing.sm }}>
                     <Button variant="outlined" size="small" style={{ flex: 1 }} onPress={actions.dismissLogout}>
@@ -259,6 +281,16 @@ const Perfil = () => {
       </ScrollView>
 
       <MainTabBar active={tabs[0].active} tabs={tabs[0].tabs} onNavigate={tabs[1].navigate} />
+      <AccountSwitcherSheet
+        visible={state.accountsOpen}
+        accounts={state.accounts}
+        busyAccountId={state.busyAccountId}
+        error={state.accountsError}
+        onClose={actions.closeAccounts}
+        onSelect={actions.selectAccount}
+        onAdd={actions.addAccount}
+        onRemove={actions.removeAccount}
+      />
     </SafeAreaView>
   );
 };

@@ -9,8 +9,10 @@ import { WorkAgenda, WorkplaceSelector } from "@/view/components/agenda";
 import { Button } from "@/view/components/button";
 import { Icon } from "@/view/components/icon";
 import { MainTabBar } from "@/view/components/mainTabBar";
+import { ModerationNotice } from "@/view/components/moderationNotice";
 import { ScreenHeader } from "@/view/components/screenHeader";
 import { ScreenState } from "@/view/components/screenState";
+import { AgendaSkeleton } from "@/view/components/skeleton";
 import { Snackbar } from "@/view/components/snackbar";
 import { useDesignSystem } from "@/view/components/themeProvider";
 import { Typography } from "@/view/components/typography";
@@ -58,6 +60,7 @@ const Gestao = () => {
             <ScreenState
               status={state.barbershopsStatus}
               loadingLabel="Carregando sua barbearia"
+              loadingSkeleton={<AgendaSkeleton />}
               errorMessage={state.barbershopsError}
               onRetry={actions.retryBarbershops}
               emptyTitle=""
@@ -72,6 +75,13 @@ const Gestao = () => {
                 selectedId={state.selectedBarbershopId}
                 onSelect={actions.selectBarbershop}
               />
+              {state.moderation ? (
+                <ModerationNotice
+                  status={state.moderation.status}
+                  reason={state.moderation.reason}
+                  onEdit={actions.editSelectedBarbershop}
+                />
+              ) : null}
               <WorkAgenda state={state.agenda} actions={actions} />
             </View>
           )}

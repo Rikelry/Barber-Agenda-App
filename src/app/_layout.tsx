@@ -1,6 +1,7 @@
 import { Stack } from "expo-router";
 
 import { DesignSystemProvider, useDesignSystem } from "@/view/components/themeProvider";
+import { useSessaoViewModel } from "@/viewmodel/useSessaoViewModel";
 
 const StackComTema = () => {
   const { theme } = useDesignSystem();
@@ -34,15 +35,20 @@ const StackComTema = () => {
       <Stack.Screen name="portfolio/nova" options={{ headerShown: false }} />
       <Stack.Screen name="portfolio/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="inspiracoes" options={{ headerShown: false }} />
+      <Stack.Screen name="moderacao" options={{ headerShown: false }} />
     </Stack>
   );
 };
 
 // O app usa sempre o tema claro (modo escuro desativado).
-const RootLayout = () => (
-  <DesignSystemProvider mode="light">
-    <StackComTema />
-  </DesignSystemProvider>
-);
+const RootLayout = () => {
+  // Sessão expirada (JWT vencido ou inválido): volta para o login de qualquer tela.
+  useSessaoViewModel();
+  return (
+    <DesignSystemProvider mode="light">
+      <StackComTema />
+    </DesignSystemProvider>
+  );
+};
 
 export default RootLayout;
