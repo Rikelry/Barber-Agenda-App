@@ -160,6 +160,9 @@ describe("OwnerUseCases", () => {
     });
     await casos.addService("b1", { name: "Corte", description: "", durationMinutes: "40", price: "50,90" });
     expect(fonte.createService).toHaveBeenCalledWith("b1", { name: "Corte", durationMinutes: 40, price: 50.9 });
+    // Máscara de preço com ponto de milhar.
+    await casos.addService("b1", { name: "Pacote", description: "", durationMinutes: "120", price: "1.234,50" });
+    expect(fonte.createService).toHaveBeenLastCalledWith("b1", { name: "Pacote", durationMinutes: 120, price: 1234.5 });
     await casos.addService("b1", { name: "Barba", description: "", durationMinutes: "30", price: "35" }, { uri: "file:///b.jpg", name: "b.jpg", mimeType: "image/jpeg" });
     expect(fonte.updateService).toHaveBeenLastCalledWith("b1", "s9", { imageUrl: "https://cdn/logo.png" });
   });

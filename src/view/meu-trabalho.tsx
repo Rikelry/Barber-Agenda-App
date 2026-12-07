@@ -32,6 +32,7 @@ const MeuTrabalho = () => {
           <ScreenState
             status={state.status === "content" ? "error" : state.status}
             loadingLabel="Carregando seu local de trabalho"
+            loadingVariant="spinner"
             errorMessage={state.errorMessage}
             onRetry={actions.retry}
             emptyTitle=""

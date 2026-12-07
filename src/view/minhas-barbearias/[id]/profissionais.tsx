@@ -7,8 +7,9 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { Avatar } from "@/view/components/avatar";
 import { Button } from "@/view/components/button";
 import { Card } from "@/view/components/card";
+import { Dialog } from "@/view/components/dialog";
 import { FAB, fabDimensions } from "@/view/components/fab";
-import { formatPhone } from "@/view/components/format";
+import { formatPhone, maskPhone, PHONE_MASK_MAX_LENGTH } from "@/view/components/format";
 import { Icon } from "@/view/components/icon";
 import { IconButton } from "@/view/components/iconButton";
 import { PasswordField } from "@/view/components/passwordField";
@@ -137,29 +138,6 @@ const ProfissionaisBarbearia = () => {
                     icon={() => <Icon name="trash" color={colors.error} />}
                   />
                 </View>
-                {state.confirmingRemoveId === p.id ? (
-                  <View style={{ gap: spacing.sm, marginTop: spacing.md }} accessibilityLiveRegion="polite">
-                    <Typography variant="bodyMedium" weight="700">
-                      Remover {p.name} da barbearia?
-                    </Typography>
-                    <View style={{ flexDirection: "row", gap: spacing.sm }}>
-                      <Button variant="text" size="small" style={{ flex: 1 }} onPress={actions.dismissRemove}>
-                        Voltar
-                      </Button>
-                      <Button
-                        variant="filled"
-                        size="small"
-                        style={{ flex: 1, backgroundColor: colors.error }}
-                        onPress={actions.confirmRemove}
-                        disabled={state.saving}
-                      >
-                        <Typography variant="labelLarge" color="onError">
-                          {state.saving ? "Removendo..." : "Sim, remover"}
-                        </Typography>
-                      </Button>
-                    </View>
-                  </View>
-                ) : null}
               </Card>
             ))
           )}
@@ -181,10 +159,11 @@ const ProfissionaisBarbearia = () => {
               />
               <TextField
                 label="Telefone celular"
-                placeholder="(11) 99999-9999"
+                placeholder="Ex: (11) 99999-9999"
                 keyboardType="phone-pad"
-                value={form.phone}
-                onChangeText={(t) => actions.setField("phone", t)}
+                value={maskPhone(form.phone)}
+                onChangeText={(t) => actions.setField("phone", maskPhone(t))}
+                maxLength={PHONE_MASK_MAX_LENGTH}
                 errorText={fieldErrors.phone}
               />
               <TextField
@@ -235,6 +214,36 @@ const ProfissionaisBarbearia = () => {
           style={{ position: "absolute", right: spacing.lg, bottom: insets.bottom + spacing.lg }}
         />
       ) : null}
+      <Dialog
+        visible={state.confirmingRemoveId !== null}
+        title="Remover profissional?"
+        supportingText={`${state.confirmingRemoveName ?? "O profissional"} sai da equipe desta barbearia.`}
+        onDismiss={actions.dismissRemove}
+        actions={
+          <>
+            <Button variant="text" size="small" onPress={actions.dismissRemove} disabled={state.saving}>
+              Voltar
+            </Button>
+            <Button
+              variant="text"
+              size="small"
+              onPress={actions.confirmRemove}
+              disabled={state.saving}
+              accessibilityLabel={`Remover ${state.confirmingRemoveName ?? "profissional"}`}
+            >
+              <Typography variant="labelLarge" color="error">
+                {state.saving ? "Removendo..." : "Remover"}
+              </Typography>
+            </Button>
+          </>
+        }
+      >
+        {state.removeError ? (
+          <Typography variant="bodyMedium" color="error" accessibilityLiveRegion="polite">
+            {state.removeError}
+          </Typography>
+        ) : null}
+      </Dialog>
     </SafeAreaView>
   );
 };
