@@ -16,7 +16,9 @@ export type DomainErrorCode =
   | "SERVER"
   | "INVALID_DATA"
   | "VALIDATION"
-  | "CANCELLED";
+  | "CANCELLED"
+  /** A conta salva precisa entrar de novo (token vencido ou descartado). */
+  | "REAUTH_REQUIRED";
 
 /** Campos inválidos de um formulário, cada um com a mensagem que aparece abaixo dele. */
 export class ValidationError<Campo extends string = string> extends DomainError {

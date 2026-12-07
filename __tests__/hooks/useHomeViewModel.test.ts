@@ -99,6 +99,13 @@ const autenticado = (logado = true): jest.Mocked<IAuthUseCases> => ({
   logout: jest.fn(),
   refreshSession: jest.fn(async () => null),
   onSessionExpired: jest.fn(() => () => undefined),
+  listAccounts: jest.fn(async () => []),
+  switchAccount: jest.fn(async () => {
+    throw new Error("não usado");
+  }),
+  removeAccount: jest.fn(async () => undefined),
+  signOut: jest.fn(async () => null),
+  onAccountChange: jest.fn(() => () => undefined),
 });
 
 describe("useHomeViewModel", () => {

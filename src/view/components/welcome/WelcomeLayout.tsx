@@ -20,6 +20,8 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Icon } from "@/view/components/icon";
+import { IconButton } from "@/view/components/iconButton";
 import { useDesignSystem } from "@/view/components/themeProvider";
 import { Typography } from "@/view/components/typography";
 import { componentSizes, motion, overlay } from "@/view/theme";
@@ -37,6 +39,8 @@ export type WelcomeLayoutProps = {
     collapsed: boolean;
     onExpand: () => void;
     onCollapse: () => void;
+    /** Mostra o botão Fechar no topo (ex.: adicionando outra conta, issue #33). */
+    onClose?: () => void;
     children: ReactNode;
 };
 
@@ -186,7 +190,7 @@ const SheetRetratil = ({ collapsed, onExpand, onCollapse, children, conteudo, su
     );
 };
 
-export const WelcomeLayout = ({ sheetKey, compact = false, collapsed, onExpand, onCollapse, children }: WelcomeLayoutProps) => {
+export const WelcomeLayout = ({ sheetKey, compact = false, collapsed, onExpand, onCollapse, onClose, children }: WelcomeLayoutProps) => {
     const { theme } = useDesignSystem();
     const { colors, spacing } = theme;
     const insets = useSafeAreaInsets();
@@ -250,9 +254,18 @@ export const WelcomeLayout = ({ sheetKey, compact = false, collapsed, onExpand, 
                     accessible={false}
                     style={{ flex: 1, paddingTop: insets.top + spacing.xxl, paddingHorizontal: spacing.xxl, paddingBottom: spacing.xxl }}
                 >
-                    <Typography variant="headlineMedium" weight="700" style={{ color: overlay.onScrim }} accessibilityRole="header">
-                        Barber Agenda
-                    </Typography>
+                    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                        <Typography variant="headlineMedium" weight="700" style={{ color: overlay.onScrim }} accessibilityRole="header">
+                            Barber Agenda
+                        </Typography>
+                        {onClose ? (
+                            <IconButton
+                                accessibilityLabel="Fechar e voltar para a conta atual"
+                                onPress={onClose}
+                                icon={() => <Icon name="close" color={overlay.onScrim} />}
+                            />
+                        ) : null}
+                    </View>
                     <View style={{ flex: 1 }} />
                     {compact ? null : (
                         <Animated.View style={{ gap: spacing.md, opacity: entrada, transform: [{ translateY: subir(spacing.lg) }] }}>
