@@ -8,16 +8,29 @@ import { agir, authFalso } from "../helpers/authFalso";
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
+const mockDismissTo = jest.fn();
+const mockBack = jest.fn();
 let mockParams: Record<string, string> = {};
 jest.mock("expo-router", () => ({
-  router: { push: (...a: unknown[]) => mockPush(...a), replace: (...a: unknown[]) => mockReplace(...a) },
+  router: {
+    push: (...a: unknown[]) => mockPush(...a),
+    replace: (...a: unknown[]) => mockReplace(...a),
+    dismissTo: (...a: unknown[]) => mockDismissTo(...a),
+    back: () => mockBack(),
+    canGoBack: () => true,
+  },
   useLocalSearchParams: () => mockParams,
   useFocusEffect: (efeito: () => void) => require("react").useEffect(efeito, [efeito]),
 }));
 const mockPedirPermissao = jest.fn(async () => true);
+const mockLimparLembretes = jest.fn(async () => undefined);
 jest.mock("@/di/container", () => ({
   authUseCases: {},
-  notificationUseCases: { requestPermission: () => mockPedirPermissao(), syncAppointmentReminders: async () => undefined, clearReminders: async () => undefined },
+  notificationUseCases: {
+    requestPermission: () => mockPedirPermissao(),
+    syncAppointmentReminders: async () => undefined,
+    clearReminders: () => mockLimparLembretes(),
+  },
 }));
 
 beforeEach(() => {
@@ -102,5 +115,26 @@ describe("useLoginViewModel", () => {
     mockPedirPermissao.mockClear();
     await renderHook(() => useLoginViewModel(authFalso()));
     expect(mockPedirPermissao).toHaveBeenCalledTimes(1);
+  });
+
+  it("adicionando outra conta: e-mail preenchido, entra e volta ao Início; cancelar volta sem trocar", async () => {
+    mockParams = { adicionar: "1", email: "ana@mail.com" };
+    const auth = authFalso();
+    const { result } = await renderHook(() => useLoginViewModel(auth));
+    expect(result.current[0].adding).toBe(true);
+    expect(result.current[0].mode).toBe("email");
+    expect(result.current[0].form.email).toBe("ana@mail.com");
+    // Adicionando, o sheet não recolhe: sair é pelo Fechar.
+    await agir(() => result.current[1].collapse());
+    expect(result.current[0].mode).toBe("email");
+
+    await agir(() => result.current[1].setField("password", "12345678"));
+    await agir(() => result.current[1].submit());
+    await waitFor(() => expect(mockDismissTo).toHaveBeenCalledWith("/"));
+    expect(mockLimparLembretes).toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalled();
+
+    await agir(() => result.current[1].cancelAdd());
+    expect(mockBack).toHaveBeenCalled();
   });
 });

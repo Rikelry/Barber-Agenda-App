@@ -1,3 +1,4 @@
+export * from "@/view/components/accountSwitcher";
 export * from "@/view/components/avatar";
 export * from "@/view/components/button";
 export * from "@/view/components/iconButton";
