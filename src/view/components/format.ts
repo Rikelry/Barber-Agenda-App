@@ -18,6 +18,25 @@ export const formatPhone = (phone: string): string => {
     return phone;
 };
 
+/** Tamanho de "(86) 99999-0000", o maior telefone mascarado. */
+export const PHONE_MASK_MAX_LENGTH = 15;
+
+/**
+ * Máscara do telefone enquanto a pessoa digita: "8" → "(8", "8699" → "(86) 99",
+ * "8699990000" → "(86) 9999-0000", "86999990000" → "(86) 99999-0000". Fica só com
+ * dígitos, descarta o +55 colado na frente e corta no 11º dígito.
+ */
+export const maskPhone = (value: string): string => {
+    let d = value.replace(/\D/g, "");
+    if (d.length > 11 && d.startsWith("55")) d = d.slice(2);
+    d = d.slice(0, 11);
+    if (d.length === 0) return "";
+    if (d.length <= 2) return `(${d}`;
+    if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+    if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+    return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+};
+
 const MESES_CURTOS = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 const DIAS_CURTOS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 

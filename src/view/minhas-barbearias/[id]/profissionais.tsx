@@ -8,7 +8,7 @@ import { Avatar } from "@/view/components/avatar";
 import { Button } from "@/view/components/button";
 import { Card } from "@/view/components/card";
 import { FAB } from "@/view/components/fab";
-import { formatPhone } from "@/view/components/format";
+import { formatPhone, maskPhone, PHONE_MASK_MAX_LENGTH } from "@/view/components/format";
 import { Icon } from "@/view/components/icon";
 import { IconButton } from "@/view/components/iconButton";
 import { PasswordField } from "@/view/components/passwordField";
@@ -171,10 +171,11 @@ const ProfissionaisBarbearia = () => {
               />
               <TextField
                 label="Telefone celular"
-                placeholder="(11) 99999-9999"
+                placeholder="Ex: (11) 99999-9999"
                 keyboardType="phone-pad"
-                value={form.phone}
-                onChangeText={(t) => actions.setField("phone", t)}
+                value={maskPhone(form.phone)}
+                onChangeText={(t) => actions.setField("phone", maskPhone(t))}
+                maxLength={PHONE_MASK_MAX_LENGTH}
                 errorText={fieldErrors.phone}
               />
               <TextField
