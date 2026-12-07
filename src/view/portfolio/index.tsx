@@ -27,6 +27,7 @@ const MeuPortfolio = () => {
           <ScreenState
             status={state.status}
             loadingLabel="Carregando seu portfólio"
+            loadingVariant="spinner"
             errorMessage={state.errorMessage}
             onRetry={actions.retry}
             emptyTitle=""
