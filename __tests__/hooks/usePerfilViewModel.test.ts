@@ -1,4 +1,4 @@
-import { describe, expect, it, jest } from "@jest/globals";
+import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 
 import type { User } from "@/model/entities/user";
@@ -6,12 +6,13 @@ import { DomainError, ValidationError } from "@/model/errors";
 import type { IProfileUseCases } from "@/usecase/iProfileUseCases";
 import { usePerfilViewModel } from "@/viewmodel/usePerfilViewModel";
 
-import { authFalso } from "../helpers/authFalso";
+import { authFalso, SESSAO } from "../helpers/authFalso";
 
 const mockReplace = jest.fn();
 const mockPush = jest.fn();
+const mockNavigate = jest.fn();
 jest.mock("expo-router", () => ({
-  router: { navigate: jest.fn(), replace: (...a: unknown[]) => mockReplace(...a), push: (...a: unknown[]) => mockPush(...a) },
+  router: { navigate: (...a: unknown[]) => mockNavigate(...a), replace: (...a: unknown[]) => mockReplace(...a), push: (...a: unknown[]) => mockPush(...a) },
   useFocusEffect: (efeito: () => void) => require("react").useEffect(efeito, [efeito]),
 }));
 jest.mock("@/di/container", () => ({ profileUseCases: {}, authUseCases: { getSession: () => null }, ownerUseCases: {},
@@ -95,12 +96,12 @@ describe("usePerfilViewModel", () => {
       result.current[1].askLogout();
     });
     expect(result.current[0].confirmingLogout).toBe(true);
-    expect(auth.logout).not.toHaveBeenCalled();
+    expect(auth.signOut).not.toHaveBeenCalled();
     await act(async () => {
       result.current[1].logout();
     });
-    expect(auth.logout).toHaveBeenCalled();
-    expect(mockReplace).toHaveBeenCalledWith("/login");
+    expect(auth.signOut).toHaveBeenCalled();
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/login"));
   });
 
   it("dono e profissional: mostra as seções pelos papéis reais e abre a gestão da barbearia", async () => {
@@ -162,12 +163,109 @@ describe("usePerfilViewModel", () => {
       result.current[1].deleteAccount();
     });
     await waitFor(() => expect(result.current[0].deleteError).toBe("Sem conexão."));
-    expect(auth.logout).not.toHaveBeenCalled();
+    expect(auth.signOut).not.toHaveBeenCalled();
 
     await act(async () => {
       result.current[1].deleteAccount();
     });
-    await waitFor(() => expect(auth.logout).toHaveBeenCalled());
-    expect(mockReplace).toHaveBeenCalledWith("/login");
+    await waitFor(() => expect(auth.signOut).toHaveBeenCalled());
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/login"));
+  });
+
+  describe("trocar de conta (issue #33)", () => {
+    beforeEach(() => {
+      mockPush.mockClear();
+      mockReplace.mockClear();
+      mockNavigate.mockClear();
+    });
+    const casos = (): jest.Mocked<IProfileUseCases> => ({
+      getProfile: jest.fn(async () => USUARIO),
+      saveProfile: jest.fn(async () => USUARIO),
+      completeProfile: jest.fn(async () => USUARIO),
+      deleteAccount: jest.fn(async () => undefined),
+    });
+    const CONTAS = [
+      { userId: "u1", name: "Lucas", email: "l@mail.com", avatarUrl: null, active: true, needsLogin: false },
+      { userId: "u2", name: "Ana", email: "ana@mail.com", avatarUrl: null, active: false, needsLogin: false },
+      { userId: "u3", name: "Bia", email: "bia@mail.com", avatarUrl: null, active: false, needsLogin: true },
+    ];
+
+    it("abre a folha com as contas e troca para outra, indo ao Início", async () => {
+      const auth = authFalso();
+      auth.listAccounts.mockResolvedValue(CONTAS);
+      const perfil = casos();
+      const { result } = await renderHook(() => usePerfilViewModel(perfil, auth));
+      await waitFor(() => expect(result.current[0].status).toBe("content"));
+      await act(async () => {
+        result.current[1].openAccounts();
+      });
+      await waitFor(() => expect(result.current[0].accounts).toHaveLength(3));
+      expect(result.current[0].accountsOpen).toBe(true);
+
+      await act(async () => {
+        result.current[1].selectAccount(CONTAS[1]);
+      });
+      expect(auth.switchAccount).toHaveBeenCalledWith("u2");
+      await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("/"));
+    });
+
+    it("conta com sessão vencida abre a entrada com o e-mail dela", async () => {
+      const auth = authFalso();
+      const perfil = casos();
+      const { result } = await renderHook(() => usePerfilViewModel(perfil, auth));
+      await waitFor(() => expect(result.current[0].status).toBe("content"));
+      await act(async () => {
+        result.current[1].selectAccount(CONTAS[2]);
+      });
+      expect(auth.switchAccount).not.toHaveBeenCalled();
+      expect(mockPush).toHaveBeenCalledWith({ pathname: "/login", params: { adicionar: "1", email: "bia@mail.com" } });
+    });
+
+    it("token recusado na troca também pede para entrar de novo", async () => {
+      const auth = authFalso();
+      auth.switchAccount.mockRejectedValueOnce(new DomainError("A sessão dessa conta expirou.", "REAUTH_REQUIRED"));
+      const perfil = casos();
+      const { result } = await renderHook(() => usePerfilViewModel(perfil, auth));
+      await waitFor(() => expect(result.current[0].status).toBe("content"));
+      await act(async () => {
+        result.current[1].selectAccount(CONTAS[1]);
+      });
+      await waitFor(() =>
+        expect(mockPush).toHaveBeenCalledWith({ pathname: "/login", params: { adicionar: "1", email: "ana@mail.com" } }),
+      );
+    });
+
+    it("adicionar outra conta abre a entrada; remover tira da lista", async () => {
+      const auth = authFalso();
+      auth.listAccounts.mockResolvedValue(CONTAS);
+      const perfil = casos();
+      const { result } = await renderHook(() => usePerfilViewModel(perfil, auth));
+      await waitFor(() => expect(result.current[0].status).toBe("content"));
+      await act(async () => {
+        result.current[1].addAccount();
+      });
+      expect(mockPush).toHaveBeenCalledWith({ pathname: "/login", params: { adicionar: "1" } });
+      await act(async () => {
+        result.current[1].removeAccount(CONTAS[1]);
+      });
+      expect(auth.removeAccount).toHaveBeenCalledWith("u2");
+      await act(async () => {
+        result.current[1].removeAccount(CONTAS[0]);
+      });
+      expect(auth.removeAccount).not.toHaveBeenCalledWith("u1");
+    });
+
+    it("sair com outra conta salva passa para ela em vez de ir ao login", async () => {
+      const auth = authFalso();
+      auth.signOut.mockResolvedValueOnce({ ...SESSAO, user: { ...SESSAO.user, id: "u2" } });
+      const perfil = casos();
+      const { result } = await renderHook(() => usePerfilViewModel(perfil, auth));
+      await waitFor(() => expect(result.current[0].status).toBe("content"));
+      await act(async () => {
+        result.current[1].logout();
+      });
+      await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("/"));
+      expect(mockReplace).not.toHaveBeenCalledWith("/login");
+    });
   });
 });

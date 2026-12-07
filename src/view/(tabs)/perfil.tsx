@@ -6,6 +6,7 @@
 import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { AccountSwitcherSheet } from "@/view/components/accountSwitcher";
 import { Avatar } from "@/view/components/avatar";
 import { Button } from "@/view/components/button";
 import { Icon } from "@/view/components/icon";
@@ -96,6 +97,12 @@ const Perfil = () => {
                 title="Dados pessoais"
                 description="Nome, telefone e e-mail"
                 onPress={actions.openPersonalData}
+              />
+              <ProfileMenuItem
+                icon="group"
+                title="Trocar de conta"
+                description="Use outra conta sem sair desta"
+                onPress={actions.openAccounts}
               />
             </ProfileSection>
 
@@ -201,7 +208,7 @@ const Perfil = () => {
                     Sair da conta?
                   </Typography>
                   <Typography variant="bodyMedium" color="onSurfaceVariant">
-                    Você vai precisar entrar de novo com e-mail e senha.
+                    Você sai desta conta neste aparelho. Se tiver outra conta salva em Trocar de conta, o app passa para ela.
                   </Typography>
                   <View style={{ flexDirection: "row", gap: spacing.sm }}>
                     <Button variant="outlined" size="small" style={{ flex: 1 }} onPress={actions.dismissLogout}>
@@ -274,6 +281,16 @@ const Perfil = () => {
       </ScrollView>
 
       <MainTabBar active={tabs[0].active} tabs={tabs[0].tabs} onNavigate={tabs[1].navigate} />
+      <AccountSwitcherSheet
+        visible={state.accountsOpen}
+        accounts={state.accounts}
+        busyAccountId={state.busyAccountId}
+        error={state.accountsError}
+        onClose={actions.closeAccounts}
+        onSelect={actions.selectAccount}
+        onAdd={actions.addAccount}
+        onRemove={actions.removeAccount}
+      />
     </SafeAreaView>
   );
 };
