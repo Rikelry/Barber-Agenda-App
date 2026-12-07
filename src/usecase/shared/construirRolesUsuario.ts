@@ -23,6 +23,7 @@ export async function construirRolesUsuario(
 
   if (ehOwner) roles.push('owner')
   if (profissional) roles.push('profissional')
+  if (usuario.isAdmin) roles.push('admin')
 
   return roles
 }

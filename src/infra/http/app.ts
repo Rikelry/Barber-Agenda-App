@@ -40,6 +40,7 @@ import { NodemailerEmailService } from '../services/NodemailerEmailService'
 import { EmailNotificationService } from '../services/EmailNotificationService'
 import { SupabaseBarbeariaRepository } from '../datasources/SupabaseBarbeariaRepository'
 import { CriarBarbeariaUseCase } from '../../usecase/CriarBarbeariaUseCase'
+import { ListarBarbeariasEmAnaliseUseCase, ModerarBarbeariaUseCase } from '../../usecase/ModeracaoBarbeariaUseCases'
 import { ListarBarbeariasUseCase } from '../../usecase/ListarBarbeariasUseCase'
 import { BuscarBarbeariaPorIdUseCase } from '../../usecase/BuscarBarbeariaPorIdUseCase'
 import { AtualizarBarbeariaUseCase } from '../../usecase/AtualizarBarbeariaUseCase'
@@ -158,7 +159,7 @@ const usuarioController = new UsuarioController(
 
 const servicoRepository = new SupabaseServicoRepository()
 const businessHoursRepository = new SupabaseBusinessHoursRepository()
-const criarBarbeariaUseCase = new CriarBarbeariaUseCase(barbeariaRepository, usuarioRepository)
+const criarBarbeariaUseCase = new CriarBarbeariaUseCase(barbeariaRepository, usuarioRepository, emailService)
 const listarBarbeariasUseCase = new ListarBarbeariasUseCase(barbeariaRepository, servicoRepository, businessHoursRepository)
 const buscarBarbeariaPorIdUseCase = new BuscarBarbeariaPorIdUseCase(barbeariaRepository)
 const atualizarBarbeariaUseCase = new AtualizarBarbeariaUseCase(barbeariaRepository)
@@ -166,7 +167,9 @@ const barbeariaController = new BarbeariaController(
   criarBarbeariaUseCase,
   listarBarbeariasUseCase,
   buscarBarbeariaPorIdUseCase,
-  atualizarBarbeariaUseCase
+  atualizarBarbeariaUseCase,
+  new ListarBarbeariasEmAnaliseUseCase(barbeariaRepository, usuarioRepository),
+  new ModerarBarbeariaUseCase(barbeariaRepository, usuarioRepository, emailService)
 )
 
 const criarHorarioFuncionamentoUseCase = new CriarHorarioFuncionamentoUseCase(businessHoursRepository, barbeariaRepository)
@@ -286,7 +289,8 @@ const criarAgendamentoUseCase = new CriarAgendamentoUseCase(
   usuarioRepository,
   businessHoursRepository,
   verificarBloqueioUseCase,
-  notificationService
+  notificationService,
+  barbeariaRepository
 )
 const cancelarAgendamentoUseCase = new CancelarAgendamentoUseCase(
   agendamentoRepository,
@@ -338,7 +342,8 @@ const listarHorariosDisponiveisUseCase = new ListarHorariosDisponiveisUseCase(
   businessHoursRepository,
   agendamentoRepository,
   indisponibilidadeRepository,
-  indisponibilidadeRecorrenteRepository
+  indisponibilidadeRecorrenteRepository,
+  barbeariaRepository
 )
 const horariosDisponiveisController = new HorariosDisponiveisController(listarHorariosDisponiveisUseCase)
 

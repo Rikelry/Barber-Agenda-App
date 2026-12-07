@@ -1,6 +1,15 @@
 /** Limite de caracteres do nome da barbearia (cabe nos cards e no topo da tela da barbearia). */
 export const BARBERSHOP_NAME_MAX_LENGTH = 20;
 
+/**
+ * Moderação (issue #30): a barbearia nova fica "pendente" até um administrador aprovar; só
+ * "aprovada" aparece para os clientes. Recusada, o dono vê o motivo, corrige e reenvia.
+ */
+export type ModerationStatus = "pendente" | "aprovada" | "rejeitada";
+
+/** Tamanho máximo do motivo da recusa. */
+export const REJECTION_REASON_MAX_LENGTH = 300;
+
 export type Barbershop = {
   id: string;
   name: string;
@@ -9,4 +18,16 @@ export type Barbershop = {
   avatarUrl: string | null;
   /** Dono da barbearia (usuário). */
   ownerId?: string;
+  /** Ausente nas listagens públicas, que só trazem aprovadas. */
+  moderationStatus?: ModerationStatus;
+  /** Motivo da recusa, quando rejeitada. */
+  rejectionReason?: string | null;
+};
+
+/** Barbearia na fila do administrador, com o dono para conferir. */
+export type BarbershopForReview = {
+  barbershop: Barbershop;
+  ownerName: string;
+  ownerEmail: string;
+  submittedAt: Date;
 };
