@@ -152,3 +152,12 @@ Versões no formato `MAIOR.MENOR.CORREÇÃO`. Mudança grande = versão nova (ex
   - Nova tela **Barbearias em análise** (administrador): cards com foto, nome, endereço, telefone e dono, com Recusar (pede o motivo num `Dialog`) e Aprovar. Fica no Perfil, na seção **Administração**.
   - **Nova barbearia:** texto de apoio avisando que ela passa por análise antes de aparecer para os clientes.
   - **Perfil:** etiqueta "Administrador" (ícone `lock`) nas funções.
+
+## 0.5.5 · 07/12/26
+
+- Trocar de conta sem sair (issue #33).
+- **Responsáveis:** @jose2gabriel e assistente de IA
+- **Mudanças:**
+  - Novo componente **Trocar de conta** (`troca-de-conta.md`): folha com as contas salvas, a em uso marcada em `secondaryContainer`, aviso de sessão expirada, remover conta e "Adicionar outra conta".
+  - **Perfil:** item "Trocar de conta" na seção Conta. "Sair da conta" passa para outra conta salva, se houver.
+  - **Entrada:** no modo "Adicionar outra conta", botão Fechar no topo e textos próprios. Cancelar volta para a conta atual sem mudar nada.

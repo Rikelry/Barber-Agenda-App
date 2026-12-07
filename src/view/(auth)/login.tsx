@@ -39,6 +39,7 @@ const Login = () => {
         collapsed={state.mode === "recolhido"}
         onExpand={actions.expand}
         onCollapse={actions.collapse}
+        onClose={state.adding ? actions.cancelAdd : undefined}
       >
         {state.mode === "recolhido" ? (
           <Button
@@ -55,10 +56,12 @@ const Login = () => {
           <>
             <View style={{ gap: spacing.xs }}>
               <Typography variant="headlineSmall" weight="700" accessibilityRole="header">
-                Bem-vindo ao Barber Agenda
+                {state.adding ? "Adicionar outra conta" : "Bem-vindo ao Barber Agenda"}
               </Typography>
               <Typography variant="bodyMedium" color="onSurfaceVariant">
-                Entre para acessar sua agenda e seus atendimentos.
+                {state.adding
+                  ? "Entre em outra conta sem sair da atual. Depois, troque entre elas pelo Perfil."
+                  : "Entre para acessar sua agenda e seus atendimentos."}
               </Typography>
             </View>
             <View style={{ gap: spacing.md }}>
