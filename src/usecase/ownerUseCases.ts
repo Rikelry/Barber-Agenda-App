@@ -99,7 +99,11 @@ const validarProfissional = (f: ProfessionalForm, novo: boolean) => {
   falhar(e);
 };
 
-const numero = (t: string) => Number(t.replace(",", ".").replace(/[^\d.]/g, ""));
+// "80,00", "1.234,50" (máscara de preço, com ponto de milhar) ou "45". Com vírgula, o ponto é de milhar.
+const numero = (t: string) => {
+  const decimal = t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t;
+  return Number(decimal.replace(/[^\d.]/g, ""));
+};
 
 const validarServico = (f: ServiceForm) => {
   const e: Partial<Record<ServiceField, string>> = {};
