@@ -17,6 +17,8 @@ export type GestaoState = {
   selectedBarbershopId: string | null;
   barbershopsError: string | null;
   agenda: AgendaState;
+  /** Barbearia escolhida em análise ou recusada (issue #30); null quando aprovada. */
+  moderation: { status: "pendente" | "rejeitada"; reason: string | null } | null;
 };
 
 export type GestaoActions = AgendaActions & {
@@ -24,6 +26,8 @@ export type GestaoActions = AgendaActions & {
   retryBarbershops: () => void;
   /** Sem barbearia: cadastrar a primeira. */
   createBarbershop: () => void;
+  /** Abre a edição da barbearia escolhida (corrigir e reenviar para análise). */
+  editSelectedBarbershop: () => void;
 };
 
 /**
@@ -69,9 +73,14 @@ export function useGestaoViewModel(
     [selectedBarbershopId],
   );
   const [agendaState, agendaActions] = useAgendaViewModel(escopo, agenda);
+  const escolhida = barbershops.find((b) => b.id === selectedBarbershopId);
+  const moderation =
+    escolhida?.moderationStatus === "pendente" || escolhida?.moderationStatus === "rejeitada"
+      ? { status: escolhida.moderationStatus, reason: escolhida.rejectionReason ?? null }
+      : null;
 
   return [
-    { barbershopsStatus, barbershops, selectedBarbershopId, barbershopsError, agenda: agendaState },
+    { barbershopsStatus, barbershops, selectedBarbershopId, barbershopsError, agenda: agendaState, moderation },
     {
       ...agendaActions,
       selectBarbershop: (id) => setSelectedBarbershopId(id),
@@ -80,6 +89,11 @@ export function useGestaoViewModel(
         carregar();
       },
       createBarbershop: () => router.push("/minhas-barbearias/nova"),
+      editSelectedBarbershop: () => {
+        if (selectedBarbershopId) {
+          router.push({ pathname: "/minhas-barbearias/[id]", params: { id: selectedBarbershopId } });
+        }
+      },
     },
   ];
 }

@@ -7,6 +7,10 @@ const TABELA = 'portfolio_fotos'
 const CAMPOS =
   'id, professional_id, image_url, caption, service_id, featured, created_at, services(name), professionals!inner(barbershop_id, users(name))'
 
+// Inspirações: só fotos de barbearias aprovadas (moderação, issue #30).
+const CAMPOS_DESTAQUES =
+  'id, professional_id, image_url, caption, service_id, featured, created_at, services(name), professionals!inner(barbershop_id, users(name), barbershops!inner(moderation_status))'
+
 const um = (x: any) => (Array.isArray(x) ? x[0] : x)
 
 function mapRow(row: any): FotoPortfolio {
@@ -49,8 +53,9 @@ export class SupabasePortfolioRepository implements IPortfolioRepository {
   async listarDestaques(limite: number): Promise<FotoPortfolio[]> {
     const { data, error } = await supabase
       .from(TABELA)
-      .select(CAMPOS)
+      .select(CAMPOS_DESTAQUES)
       .eq('featured', true)
+      .eq('professionals.barbershops.moderation_status', 'aprovada')
       .order('created_at', { ascending: false })
       .limit(limite)
     if (error) throw new Error(`Erro ao listar inspirações: ${error.message}`)

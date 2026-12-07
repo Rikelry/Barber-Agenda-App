@@ -142,3 +142,13 @@ Versões no formato `MAIOR.MENOR.CORREÇÃO`. Mudança grande = versão nova (ex
   - Novo componente **Esqueleto de carregamento** (`skeleton.md`): `SkeletonBlock` e as variantes Início, lista, formulário, grade de fotos, perfil, detalhe com capa, foto e agenda.
   - `ScreenState` ganhou `loadingSkeleton` (esqueleto da tela) e `loadingVariant="spinner"` (Meu portfólio e Meu perfil profissional, issue #32).
   - **FAB:** fica a `insets.bottom + spacing.lg` da borda de baixo e a lista reserva espaço para ele (issue #29, `fab.md`).
+
+## 0.5.4 · 07/12/26
+
+- Moderação de barbearias novas (issue #30).
+- **Responsáveis:** @jose2gabriel e assistente de IA
+- **Mudanças:**
+  - Novo componente **Aviso de moderação** (`aviso-moderacao.md`): "Barbearia em análise", em âmbar como o selo Pendente, e "Barbearia não aprovada", em `errorContainer` com o motivo. Aparece na aba Trabalho do dono e em Editar barbearia.
+  - Nova tela **Barbearias em análise** (administrador): cards com foto, nome, endereço, telefone e dono, com Recusar (pede o motivo num `Dialog`) e Aprovar. Fica no Perfil, na seção **Administração**.
+  - **Nova barbearia:** texto de apoio avisando que ela passa por análise antes de aparecer para os clientes.
+  - **Perfil:** etiqueta "Administrador" (ícone `lock`) nas funções.

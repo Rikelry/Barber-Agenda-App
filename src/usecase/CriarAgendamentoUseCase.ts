@@ -9,6 +9,8 @@ import { IBusinessHoursRepository } from '../model/datasources/IBusinessHoursRep
 import { IVerificarBloqueioUseCase } from './IVerificarBloqueioUseCase'
 import { INotificationService } from '../model/services/INotificationService'
 import { AppError } from '../infra/errors/AppError'
+import { IBarbeariaRepository } from '../model/datasources/IBarbeariaRepository'
+import { garantirBarbeariaAprovada } from './ModeracaoBarbeariaUseCases'
 import { somarMinutos, dataNoPassado, diaDaSemana, instanteDaAgenda } from '../infra/utils/dateUtils'
 
 /**
@@ -30,7 +32,8 @@ export class CriarAgendamentoUseCase implements ICriarAgendamentoUseCase {
     private readonly usuarioRepository: IUsuarioRepository,
     private readonly businessHoursRepository: IBusinessHoursRepository,
     private readonly verificarBloqueioUseCase: IVerificarBloqueioUseCase,
-    private readonly notificationService: INotificationService
+    private readonly notificationService: INotificationService,
+    private readonly barbeariaRepository: IBarbeariaRepository
   ) {}
 
   async executar(dados: CriarAgendamentoDTO): Promise<AgendamentoResponseDTO> {
@@ -43,6 +46,9 @@ export class CriarAgendamentoUseCase implements ICriarAgendamentoUseCase {
     if (!profissional || profissional.deletedAt) {
       throw new AppError('Profissional não encontrado.', 404, 'PROFESSIONAL_NOT_FOUND')
     }
+
+    // Barbearia em análise ou recusada não recebe agendamentos (issue #30).
+    await garantirBarbeariaAprovada(this.barbeariaRepository, profissional.barbershopId)
 
     if (profissional.userId === dados.clientId) {
       throw new AppError('Você não pode agendar um horário com você mesmo.', 400, 'SELF_BOOKING_NOT_ALLOWED')

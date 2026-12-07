@@ -16,6 +16,7 @@ function mapRowParaUsuario(row: any): Usuario {
     googleId: row.google_id ?? null,
     nameEditedAt: row.name_edited_at ?? null,
     avatarEditedAt: row.avatar_edited_at ?? null,
+    isAdmin: row.is_admin === true,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }

@@ -7,6 +7,8 @@ import { IBusinessHoursRepository } from '../model/datasources/IBusinessHoursRep
 import { IIndisponibilidadeRepository } from '../model/datasources/IIndisponibilidadeRepository'
 import { IIndisponibilidadeRecorrenteRepository } from '../model/datasources/IIndisponibilidadeRecorrenteRepository'
 import { AppError } from '../infra/errors/AppError'
+import { IBarbeariaRepository } from '../model/datasources/IBarbeariaRepository'
+import { garantirBarbeariaAprovada } from './ModeracaoBarbeariaUseCases'
 import { agoraNaAgenda, dataNoPassado, diaDaSemana, hhmmParaMinutos, instanteDaAgenda, minutosParaHHmm } from '../infra/utils/dateUtils'
 
 /**
@@ -25,7 +27,8 @@ export class ListarHorariosDisponiveisUseCase implements IListarHorariosDisponiv
     private readonly businessHoursRepository: IBusinessHoursRepository,
     private readonly agendamentoRepository: IAgendamentoRepository,
     private readonly indisponibilidadeRepository: IIndisponibilidadeRepository,
-    private readonly indisponibilidadeRecorrenteRepository: IIndisponibilidadeRecorrenteRepository
+    private readonly indisponibilidadeRecorrenteRepository: IIndisponibilidadeRecorrenteRepository,
+    private readonly barbeariaRepository: IBarbeariaRepository
   ) {}
 
   async executar(barbershopId: string, professionalId: string, date: string, serviceId: string): Promise<string[]> {
@@ -38,6 +41,9 @@ export class ListarHorariosDisponiveisUseCase implements IListarHorariosDisponiv
     if (!profissional || profissional.deletedAt || profissional.barbershopId !== barbershopId) {
       throw new AppError('Profissional não encontrado.', 404, 'PROFESSIONAL_NOT_FOUND')
     }
+
+    // Barbearia em análise ou recusada não mostra horários livres (issue #30).
+    await garantirBarbeariaAprovada(this.barbeariaRepository, barbershopId)
 
     const servico = await this.servicoRepository.buscarPorId(serviceId, barbershopId)
 
