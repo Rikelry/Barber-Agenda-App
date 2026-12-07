@@ -111,6 +111,29 @@ describe("telas do dono", () => {
     expect(result.current[0].savedOpenDays).toContain(0);
   });
 
+  it("remover profissional: diálogo com o nome, erro dentro dele e Voltar limpa", async () => {
+    mockParams = { id: "b1" };
+    const dono = donoFalso();
+    dono.listProfessionals.mockResolvedValue([
+      { id: "p9", barbershopId: "b1", name: "Junior", email: "j@mail.com", phone: "86999990000", specialty: null, avatarUrl: null },
+    ]);
+    dono.removeProfessional.mockRejectedValueOnce(new Error("falhou"));
+    const { result: pro } = await renderHook(() => useProfissionaisBarbeariaViewModel(dono));
+    await waitFor(() => expect(pro.current[0].status).toBe("content"));
+
+    await agir(() => pro.current[1].askRemove("p9"));
+    expect(pro.current[0].confirmingRemoveName).toBe("Junior");
+    await agir(() => pro.current[1].confirmRemove());
+    await waitFor(() => expect(pro.current[0].removeError).toBe("Erro inesperado. Tente de novo."));
+    // O diálogo continua aberto e o erro não vai para o formulário.
+    expect(pro.current[0].confirmingRemoveId).toBe("p9");
+    expect(pro.current[0].errorMessage).toBeNull();
+
+    await agir(() => pro.current[1].dismissRemove());
+    expect(pro.current[0].confirmingRemoveId).toBeNull();
+    expect(pro.current[0].removeError).toBeNull();
+  });
+
   it("profissionais e serviços: abrir novo, salvar e recarregar a lista", async () => {
     mockParams = { id: "b1" };
     const dono = donoFalso();
@@ -125,6 +148,7 @@ describe("telas do dono", () => {
     expect(dono.listProfessionals).toHaveBeenCalledTimes(2);
     await agir(() => pro.current[1].askRemove("p9"));
     expect(pro.current[0].confirmingRemoveId).toBe("p9");
+    expect(pro.current[0].removeError).toBeNull();
     await agir(() => pro.current[1].confirmRemove());
     await waitFor(() => expect(pro.current[0].confirmingRemoveId).toBeNull());
     expect(dono.removeProfessional).toHaveBeenCalledWith("b1", "p9");

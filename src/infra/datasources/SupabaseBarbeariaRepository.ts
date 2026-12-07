@@ -1,7 +1,7 @@
 // @servidor — servidor Express. Não é código do MVVM do app e não está sujeito às suas regras.
 import { supabase } from '../database/supabase'
-import { Barbearia } from '../../model/entities/Barbearia'
-import { IBarbeariaRepository } from '../../model/datasources/IBarbeariaRepository'
+import { Barbearia, StatusModeracao } from '../../model/entities/Barbearia'
+import { DecisaoModeracao, IBarbeariaRepository } from '../../model/datasources/IBarbeariaRepository'
 
 function mapRowParaBarbearia(row: any): Barbearia {
   return {
@@ -11,6 +11,9 @@ function mapRowParaBarbearia(row: any): Barbearia {
     phone: row.phone,
     ownerId: row.owner_id,
     avatarUrl: row.avatar_url ?? null,
+    moderationStatus: row.moderation_status ?? 'aprovada',
+    reviewedAt: row.reviewed_at ?? null,
+    rejectionReason: row.rejection_reason ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }
@@ -62,10 +65,54 @@ export class SupabaseBarbeariaRepository implements IBarbeariaRepository {
       .from('barbershops')
       .select('*')
       .is('deleted_at', null)
+      .eq('moderation_status', 'aprovada')
       .order('created_at', { ascending: false })
 
     if (error) throw new Error(`Erro ao listar barbearias: ${error.message}`)
     return (data ?? []).map(mapRowParaBarbearia)
+  }
+
+  async listarPorOwnerId(ownerId: string): Promise<Barbearia[]> {
+    const { data, error } = await supabase
+      .from('barbershops')
+      .select('*')
+      .eq('owner_id', ownerId)
+      .is('deleted_at', null)
+      .order('created_at', { ascending: false })
+
+    if (error) throw new Error(`Erro ao listar barbearias do owner: ${error.message}`)
+    return (data ?? []).map(mapRowParaBarbearia)
+  }
+
+  async listarPorStatus(status: StatusModeracao): Promise<Barbearia[]> {
+    const { data, error } = await supabase
+      .from('barbershops')
+      .select('*')
+      .eq('moderation_status', status)
+      .is('deleted_at', null)
+      .order('created_at', { ascending: true })
+
+    if (error) throw new Error(`Erro ao listar barbearias por status: ${error.message}`)
+    return (data ?? []).map(mapRowParaBarbearia)
+  }
+
+  async moderar(id: string, decisao: DecisaoModeracao): Promise<Barbearia> {
+    const agora = new Date().toISOString()
+    const { data, error } = await supabase
+      .from('barbershops')
+      .update({
+        moderation_status: decisao.status,
+        reviewed_by: decisao.reviewedBy,
+        reviewed_at: decisao.reviewedBy ? agora : null,
+        rejection_reason: decisao.rejectionReason,
+        updated_at: agora,
+      })
+      .eq('id', id)
+      .select('*')
+      .single()
+
+    if (error) throw new Error(`Erro ao moderar barbearia: ${error.message}`)
+    return mapRowParaBarbearia(data)
   }
 
   async buscarPorId(id: string): Promise<Barbearia | null> {

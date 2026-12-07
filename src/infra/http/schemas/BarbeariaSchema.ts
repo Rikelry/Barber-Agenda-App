@@ -14,3 +14,14 @@ export const atualizarBarbeariaSchema = z.object({
   phone: z.string().min(10, 'Telefone inválido').optional(),
   avatarUrl: z.string().optional().nullable(),
 })
+
+// Moderação (issue #30): recusar exige motivo, que o dono vê no app e por e-mail.
+export const moderarBarbeariaSchema = z
+  .object({
+    decisao: z.enum(['aprovar', 'rejeitar']),
+    motivo: z.string().trim().max(300, 'Motivo com no máximo 300 caracteres.').optional().nullable(),
+  })
+  .refine((d) => d.decisao === 'aprovar' || Boolean(d.motivo), {
+    message: 'Informe o motivo da recusa.',
+    path: ['motivo'],
+  })

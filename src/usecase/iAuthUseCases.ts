@@ -1,4 +1,12 @@
-import type { Session } from "@/model/entities/session";
+import type { SavedAccount, Session } from "@/model/entities/session";
+
+/** Conta salva na lista de "Trocar de conta". */
+export type AccountOption = SavedAccount & {
+  /** Conta em uso agora. */
+  active: boolean;
+  /** Token vencido ou descartado: tocar nela pede para entrar de novo. */
+  needsLogin: boolean;
+};
 
 export type LoginForm = { email: string; password: string };
 export type LoginField = keyof LoginForm;
@@ -37,4 +45,20 @@ export interface IAuthUseCases {
   refreshSession(): Promise<Session | null>;
   /** Avisa quando a sessão expira (a API recusou o token); devolve a função que para de ouvir. */
   onSessionExpired(listener: () => void): () => void;
+  /** Contas salvas no aparelho, a em uso primeiro (trocar de conta, issue #33). */
+  listAccounts(): Promise<AccountOption[]>;
+  /**
+   * Passa a usar outra conta salva, sem sair das outras. Token vencido: lança DomainError
+   * REAUTH_REQUIRED e a pessoa entra de novo nessa conta.
+   */
+  switchAccount(userId: string): Promise<Session>;
+  /** Tira uma conta (que não está em uso) da lista do aparelho. */
+  removeAccount(userId: string): Promise<void>;
+  /**
+   * Sai da conta em uso e a tira da lista. Se houver outra conta salva válida, passa para ela e a
+   * devolve; senão devolve null (vai para a entrada).
+   */
+  signOut(): Promise<Session | null>;
+  /** Avisa quando a conta em uso muda (trocou, entrou ou saiu); devolve a função que para de ouvir. */
+  onAccountChange(listener: (userId: string | null) => void): () => void;
 }
