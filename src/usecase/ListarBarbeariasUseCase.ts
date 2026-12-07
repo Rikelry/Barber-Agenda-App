@@ -33,4 +33,8 @@ export class ListarBarbeariasUseCase implements IListarBarbeariasUseCase {
       hours: horarios.filter((h) => h.barbershopId === b.id),
     }))
   }
+
+  async executarDoOwner(ownerId: string): Promise<Barbearia[]> {
+    return this.barbeariaRepository.listarPorOwnerId(ownerId)
+  }
 }

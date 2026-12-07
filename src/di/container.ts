@@ -7,6 +7,7 @@ import {
   DemoAppointmentDataSource,
   DemoAuthDataSource,
   DemoBarbershopDataSource,
+  DemoModerationDataSource,
   DemoPortfolioDataSource,
   DemoProfessionalDataSource,
   DemoUserDataSource,
@@ -33,6 +34,7 @@ import { AuthUseCases } from "@/usecase/authUseCases";
 import { BarbershopUseCases } from "@/usecase/barbershopUseCases";
 import { HomeUseCases } from "@/usecase/homeUseCases";
 import { NotificationUseCases } from "@/usecase/notificationUseCases";
+import { ModerationUseCases } from "@/usecase/moderationUseCases";
 import { OwnerUseCases } from "@/usecase/ownerUseCases";
 import { PortfolioUseCases } from "@/usecase/portfolioUseCases";
 import { ProfessionalUseCases } from "@/usecase/professionalUseCases";
@@ -54,6 +56,10 @@ export const barbershopUseCases = new BarbershopUseCases(barbershopDataSource);
 export const ownerUseCases = new OwnerUseCases(
   barbershopDataSource,
   new HttpImageStorageService(httpClient),
+  authSession,
+);
+export const moderationUseCases = new ModerationUseCases(
+  USE_MOCK ? new DemoModerationDataSource() : new HttpBarbershopDataSource(httpClient),
   authSession,
 );
 export const imagePicker = new ExpoImagePickerService();

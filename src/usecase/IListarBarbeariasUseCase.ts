@@ -9,4 +9,6 @@ export type BarbeariaComResumo = Barbearia & { services: Servico[]; hours: Busin
 export interface IListarBarbeariasUseCase {
   executar(): Promise<Barbearia[]>
   executarComResumo(): Promise<BarbeariaComResumo[]>
+  /** Todas as do dono, inclusive em análise ou recusadas (Minhas barbearias). */
+  executarDoOwner(ownerId: string): Promise<Barbearia[]>
 }

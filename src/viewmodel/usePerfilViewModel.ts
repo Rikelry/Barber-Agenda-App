@@ -30,6 +30,8 @@ export type PerfilState = {
   isOwner: boolean;
   /** Profissional de alguma barbearia: mostra TRABALHO (a agenda é a aba Trabalho). */
   isProfessional: boolean;
+  /** Administrador: mostra ADMINISTRAÇÃO com as barbearias em análise (issue #30). */
+  isAdmin: boolean;
   /** Barbearia do dono mostrada em MINHA BARBEARIA (a primeira, em ordem alfabética). */
   barbershop: Barbershop | null;
   /** Quantas outras barbearias o dono tem (a agenda delas fica na aba Trabalho). */
@@ -54,6 +56,7 @@ export type PerfilActions = {
   goBack: () => void;
   openWorkplace: () => void;
   openPortfolio: () => void;
+  openModeration: () => void;
   /** Informações da barbearia (nome, telefone, endereço e foto). */
   openBarbershop: () => void;
   openHours: () => void;
@@ -93,6 +96,7 @@ export function usePerfilViewModel(
   const [roles, setRoles] = useState<UserRole[]>(() => [...(auth.getSession()?.roles ?? [])]);
   const isOwner = roles.includes("owner");
   const isProfessional = roles.includes("profissional");
+  const isAdmin = roles.includes("admin");
   const [barbershop, setBarbershop] = useState<Barbershop | null>(null);
   const [otherBarbershops, setOtherBarbershops] = useState(0);
   const [confirmingLogout, setConfirmingLogout] = useState(false);
@@ -197,6 +201,7 @@ export function usePerfilViewModel(
       roles,
       isOwner,
       isProfessional,
+      isAdmin,
       barbershop,
       otherBarbershops,
       confirmingLogout,
@@ -215,6 +220,7 @@ export function usePerfilViewModel(
       save,
       openWorkplace: () => router.push("/meu-trabalho"),
       openPortfolio: () => router.push("/portfolio"),
+      openModeration: () => router.push("/moderacao"),
       registerBarbershop: () => router.push("/minhas-barbearias/nova"),
       openPersonalData: () => router.push("/perfil/dados"),
       openBarbershop: () => {

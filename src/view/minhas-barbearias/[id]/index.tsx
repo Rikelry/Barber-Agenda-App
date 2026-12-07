@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { BarbershopFields } from "@/view/components/barbershopFields";
 import { Button } from "@/view/components/button";
 import { FormScreen } from "@/view/components/formScreen";
+import { ModerationNotice } from "@/view/components/moderationNotice";
 import { PhotoPicker } from "@/view/components/photoPicker";
 import { ScreenHeader } from "@/view/components/screenHeader";
 import { ScreenState } from "@/view/components/screenState";
@@ -53,6 +54,9 @@ const EditarBarbearia = () => {
             </>
           }
         >
+          {state.moderation ? (
+            <ModerationNotice status={state.moderation.status} reason={state.moderation.reason} />
+          ) : null}
           <PhotoPicker
             uri={state.logoUri}
             label="Foto da barbearia"
