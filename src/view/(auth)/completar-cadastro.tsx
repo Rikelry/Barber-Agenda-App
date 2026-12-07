@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AccountTypeOption } from "@/view/components/accountTypeOption";
 import { Button } from "@/view/components/button";
 import { FormScreen } from "@/view/components/formScreen";
+import { maskPhone, PHONE_MASK_MAX_LENGTH } from "@/view/components/format";
 import { ScreenHeader } from "@/view/components/screenHeader";
 import { TextField } from "@/view/components/textField";
 import { useDesignSystem } from "@/view/components/themeProvider";
@@ -69,8 +70,9 @@ const CompletarCadastro = () => {
           floatingLabel
           label="Telefone celular"
           placeholder="Ex: (11) 98765-4321"
-          value={state.phone}
-          onChangeText={actions.setPhone}
+          value={maskPhone(state.phone)}
+          onChangeText={(t) => actions.setPhone(maskPhone(t))}
+          maxLength={PHONE_MASK_MAX_LENGTH}
           errorText={state.phoneError ?? undefined}
           keyboardType="phone-pad"
           autoComplete="tel"
