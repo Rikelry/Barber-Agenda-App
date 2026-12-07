@@ -12,6 +12,7 @@ import { Icon } from "@/view/components/icon";
 import { PortfolioGrid } from "@/view/components/portfolioGrid";
 import { ScreenHeader } from "@/view/components/screenHeader";
 import { ScreenState } from "@/view/components/screenState";
+import { ProfileSkeleton } from "@/view/components/skeleton";
 import { useDesignSystem } from "@/view/components/themeProvider";
 import { Thumbnail } from "@/view/components/thumbnail";
 import { Typography } from "@/view/components/typography";
@@ -35,6 +36,7 @@ const PerfilBarbeiro = () => {
         <ScreenState
           status={state.status}
           loadingLabel="Carregando perfil do barbeiro"
+          loadingSkeleton={<ProfileSkeleton below="grid" />}
           errorMessage={state.errorMessage}
           onRetry={actions.retry}
           emptyTitle="Barbeiro não encontrado"

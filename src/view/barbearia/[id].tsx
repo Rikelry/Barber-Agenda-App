@@ -14,6 +14,7 @@ import { Icon } from "@/view/components/icon";
 import { MainTabBar } from "@/view/components/mainTabBar";
 import { ScreenState } from "@/view/components/screenState";
 import { SegmentedButton } from "@/view/components/segmentedButton";
+import { HeroSkeleton } from "@/view/components/skeleton";
 import { useDesignSystem } from "@/view/components/themeProvider";
 import { Thumbnail } from "@/view/components/thumbnail";
 import { Typography } from "@/view/components/typography";
@@ -53,6 +54,7 @@ const DetalheBarbearia = () => {
             <ScreenState
               status={state.status}
               loadingLabel="Carregando barbearia"
+              loadingSkeleton={<HeroSkeleton />}
               errorMessage={state.errorMessage}
               onRetry={actions.retry}
               emptyTitle="Barbearia não encontrada"

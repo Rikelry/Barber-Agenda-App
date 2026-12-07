@@ -7,6 +7,7 @@ import { Button } from "@/view/components/button";
 import { maskPhone, PHONE_MASK_MAX_LENGTH } from "@/view/components/format";
 import { ScreenHeader } from "@/view/components/screenHeader";
 import { ScreenState } from "@/view/components/screenState";
+import { FormSkeleton } from "@/view/components/skeleton";
 import { TextField } from "@/view/components/textField";
 import { useDesignSystem } from "@/view/components/themeProvider";
 import { Typography } from "@/view/components/typography";
@@ -26,6 +27,7 @@ const DadosPessoais = () => {
             <ScreenState
               status={state.status === "content" ? "error" : state.status}
               loadingLabel="Carregando seus dados"
+              loadingSkeleton={<FormSkeleton fields={3} />}
               errorMessage={state.errorMessage}
               onRetry={actions.retry}
               emptyTitle=""

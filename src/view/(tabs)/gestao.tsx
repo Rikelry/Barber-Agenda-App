@@ -11,6 +11,7 @@ import { Icon } from "@/view/components/icon";
 import { MainTabBar } from "@/view/components/mainTabBar";
 import { ScreenHeader } from "@/view/components/screenHeader";
 import { ScreenState } from "@/view/components/screenState";
+import { AgendaSkeleton } from "@/view/components/skeleton";
 import { Snackbar } from "@/view/components/snackbar";
 import { useDesignSystem } from "@/view/components/themeProvider";
 import { Typography } from "@/view/components/typography";
@@ -58,6 +59,7 @@ const Gestao = () => {
             <ScreenState
               status={state.barbershopsStatus}
               loadingLabel="Carregando sua barbearia"
+              loadingSkeleton={<AgendaSkeleton />}
               errorMessage={state.barbershopsError}
               onRetry={actions.retryBarbershops}
               emptyTitle=""
