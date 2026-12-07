@@ -29,7 +29,12 @@ const barbearia = (id: string, ownerId: string, name: string): Barbershop => ({
 
 const montar = () => {
   const fonte = {
-    listBarbershops: jest.fn(async () => [barbearia("b2", "u1", "Pinheiros"), barbearia("b1", "u1", "Matriz"), barbearia("b3", "outro", "Alheia")]),
+    listBarbershops: jest.fn(async () => [barbearia("b1", "u1", "Matriz"), barbearia("b3", "outro", "Alheia")]),
+    // O servidor (?scope=mine) já filtra pelo dono e inclui as em análise (issue #30).
+    listMyBarbershops: jest.fn(async () => [
+      { ...barbearia("b2", "u1", "Pinheiros"), moderationStatus: "pendente" as const },
+      barbearia("b1", "u1", "Matriz"),
+    ]),
     listBusinessHours: jest.fn(async (id: string) => (id === "b1" ? [{ dayOfWeek: 1, openTime: "09:00", closeTime: "20:00" }] : [])),
     createBarbershop: jest.fn(async (d: { name: string }) => ({ ...barbearia("nova", "u1", d.name) })),
     updateBarbershop: jest.fn(async (id: string, d: object) => ({ ...barbearia(id, "u1", "x"), ...d })),
@@ -82,7 +87,7 @@ describe("endereço", () => {
 });
 
 describe("OwnerUseCases", () => {
-  it("lista só as barbearias do dono, em ordem, com aberta/fechada agora", async () => {
+  it("lista as barbearias do dono, inclusive em análise, em ordem, com aberta/fechada agora", async () => {
     const { casos } = montar();
     const segunda10h = new Date(2026, 10, 16, 10);
     const lista = await casos.listMyBarbershops("", segunda10h);

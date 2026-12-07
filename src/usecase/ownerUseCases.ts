@@ -132,10 +132,10 @@ export class OwnerUseCases implements IOwnerUseCases {
   }
 
   async listMyBarbershops(search = "", now: Date = new Date()): Promise<OwnedBarbershop[]> {
-    const dono = this.usuarioId();
+    this.usuarioId();
     const termo = normalizar(search);
-    const minhas = (await this.barbershops.listBarbershops())
-      .filter((b) => b.ownerId === dono)
+    // Inclui as barbearias em análise ou recusadas (issue #30): a listagem pública só traz aprovadas.
+    const minhas = (await this.barbershops.listMyBarbershops())
       .filter((b) => !termo || normalizar(`${b.name} ${b.address}`).includes(termo))
       .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
     const agora = now.getHours() * 60 + now.getMinutes();

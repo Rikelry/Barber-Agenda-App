@@ -59,4 +59,28 @@ describe("useGestaoViewModel", () => {
     await agir(() => result.current[1].createBarbershop());
     expect(mockPush).toHaveBeenCalledWith("/minhas-barbearias/nova");
   });
+
+  it("barbearia em análise ou recusada mostra o aviso e abre a edição", async () => {
+    const dono = {
+      listMyBarbershops: jest.fn(async () => [
+        { barbershop: { ...barbearia("b1", "Nova"), moderationStatus: "pendente" as const }, openNow: false },
+        {
+          barbershop: { ...barbearia("b2", "Recusada"), moderationStatus: "rejeitada" as const, rejectionReason: "Nome impróprio" },
+          openNow: false,
+        },
+        { barbershop: { ...barbearia("b3", "Aprovada"), moderationStatus: "aprovada" as const }, openNow: true },
+      ]),
+    } as unknown as IOwnerUseCases;
+    const casos = agenda();
+    const { result } = await renderHook(() => useGestaoViewModel(dono, casos));
+    await waitFor(() => expect(result.current[0].moderation).toEqual({ status: "pendente", reason: null }));
+
+    await agir(() => result.current[1].selectBarbershop("b2"));
+    expect(result.current[0].moderation).toEqual({ status: "rejeitada", reason: "Nome impróprio" });
+    await agir(() => result.current[1].editSelectedBarbershop());
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/minhas-barbearias/[id]", params: { id: "b2" } });
+
+    await agir(() => result.current[1].selectBarbershop("b3"));
+    expect(result.current[0].moderation).toBeNull();
+  });
 });

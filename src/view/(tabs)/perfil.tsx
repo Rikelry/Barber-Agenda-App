@@ -27,6 +27,7 @@ const PAPEIS = [
   { role: "cliente", label: "Cliente", icon: "person" },
   { role: "profissional", label: "Profissional", icon: "scissors" },
   { role: "owner", label: "Dono", icon: "store" },
+  { role: "admin", label: "Administrador", icon: "lock" },
 ] as const;
 
 const Perfil = () => {
@@ -108,6 +109,18 @@ const Perfil = () => {
                   onPress={actions.openWorkplace}
                 />
                 <ProfileMenuItem icon="photos" title="Meu portfólio" description="Fotos dos seus cortes" onPress={actions.openPortfolio} />
+              </ProfileSection>
+            ) : null}
+
+            {/* Administração: moderação de barbearias novas (issue #30) */}
+            {state.isAdmin ? (
+              <ProfileSection title="Administração">
+                <ProfileMenuItem
+                  icon="checkCircle"
+                  title="Barbearias em análise"
+                  description="Aprove ou recuse barbearias novas"
+                  onPress={actions.openModeration}
+                />
               </ProfileSection>
             ) : null}
 
