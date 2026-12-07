@@ -36,6 +36,13 @@ Origem no sistema base: Material 3, Floating Action Button. Situação: Herdado.
 - Deve possuir um rótulo de acessibilidade claro (ex: "Adicionar nova barbearia").
 - O contraste entre o ícone e o fundo deve ser no mínimo 4,5:1.
 
+## Posição e área segura
+
+- Fica no canto inferior direito, a `spacing.lg` (16 dp) da borda direita e a `insets.bottom + spacing.lg` da borda de baixo. `insets.bottom` vem de `useSafeAreaInsets()` e é a altura da barra de navegação do Android (3 botões ou gestos) com o app em tela inteira.
+- A tela com FAB usa `SafeAreaView` com `edges={["top", "left", "right"]}` e trata a borda de baixo à mão, para não somar o recuo duas vezes.
+- A lista rola com `paddingBottom` de `insets.bottom + spacing.lg + 56 dp + spacing.lg` (`fabDimensions.medium.container`), para o último item não ficar atrás do botão.
+- Situação: Adaptado (07/12/26, issue #29).
+
 ## Faça e evite
 
 - **Faça:** Coloque o FAB no canto inferior direito da tela (padrão Android).
