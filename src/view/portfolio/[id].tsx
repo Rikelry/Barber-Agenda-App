@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/view/components/button";
 import { ScreenHeader } from "@/view/components/screenHeader";
 import { ScreenState } from "@/view/components/screenState";
+import { PhotoSkeleton } from "@/view/components/skeleton";
 import { useDesignSystem } from "@/view/components/themeProvider";
 import { Thumbnail } from "@/view/components/thumbnail";
 import { Typography } from "@/view/components/typography";
@@ -28,6 +29,7 @@ const FotoPortfolio = () => {
           <ScreenState
             status={state.status === "content" ? "error" : state.status}
             loadingLabel="Carregando foto"
+            loadingSkeleton={<PhotoSkeleton />}
             errorMessage={state.errorMessage}
             onRetry={actions.retry}
             emptyTitle=""

@@ -8,6 +8,7 @@ import { Button } from "@/view/components/button";
 import { Card } from "@/view/components/card";
 import { ScreenHeader } from "@/view/components/screenHeader";
 import { ScreenState } from "@/view/components/screenState";
+import { FormSkeleton } from "@/view/components/skeleton";
 import { Switch } from "@/view/components/switch";
 import { TextField } from "@/view/components/textField";
 import { useDesignSystem } from "@/view/components/themeProvider";
@@ -29,6 +30,7 @@ const HorariosBarbearia = () => {
           <ScreenState
             status={state.status}
             loadingLabel="Carregando horários"
+            loadingSkeleton={<FormSkeleton fields={7} />}
             errorMessage={state.errorMessage}
             onRetry={actions.retry}
             emptyTitle=""

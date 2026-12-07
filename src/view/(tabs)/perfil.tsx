@@ -13,6 +13,7 @@ import { MainTabBar } from "@/view/components/mainTabBar";
 import { ProfileBarbershopCard, ProfileMenuItem, ProfileSection } from "@/view/components/profileMenu";
 import { ScreenHeader } from "@/view/components/screenHeader";
 import { ScreenState } from "@/view/components/screenState";
+import { ProfileSkeleton } from "@/view/components/skeleton";
 import { useDesignSystem } from "@/view/components/themeProvider";
 import { Typography } from "@/view/components/typography";
 import { usePerfilViewModel } from "@/viewmodel/usePerfilViewModel";
@@ -43,6 +44,7 @@ const Perfil = () => {
           <ScreenState
             status={state.status === "content" ? "error" : state.status}
             loadingLabel="Carregando perfil"
+            loadingSkeleton={<ProfileSkeleton below="menu" />}
             errorMessage={state.errorMessage}
             onRetry={actions.retry}
             emptyTitle=""

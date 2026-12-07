@@ -11,6 +11,7 @@ import { IconButton } from "@/view/components/iconButton";
 import { MainTabBar } from "@/view/components/mainTabBar";
 import { ScreenHeader } from "@/view/components/screenHeader";
 import { ScreenState } from "@/view/components/screenState";
+import { AgendaSkeleton } from "@/view/components/skeleton";
 import { Snackbar } from "@/view/components/snackbar";
 import { useDesignSystem } from "@/view/components/themeProvider";
 import { useMinhaAgendaViewModel } from "@/viewmodel/useMinhaAgendaViewModel";
@@ -47,6 +48,7 @@ const MinhaAgenda = () => {
             <ScreenState
               status={state.workplacesStatus}
               loadingLabel="Carregando suas barbearias"
+              loadingSkeleton={<AgendaSkeleton />}
               errorMessage={state.workplacesError}
               onRetry={actions.retryWorkplaces}
               emptyTitle=""
