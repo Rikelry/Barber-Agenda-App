@@ -18,6 +18,22 @@ export const formatPhone = (phone: string): string => {
     return phone;
 };
 
+/** Tamanho de "99.999,99", o maior preço mascarado. */
+export const PRICE_MASK_MAX_LENGTH = 9;
+
+/**
+ * Máscara do preço enquanto a pessoa digita, entrando pelos centavos: "8" → "0,08",
+ * "8000" → "80,00", "123450" → "1.234,50". Fica só com dígitos e corta em 7 (até 99.999,99).
+ * Um valor salvo ("80,00") volta igual.
+ */
+export const maskPrice = (value: string): string => {
+    const d = value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 7);
+    if (d.length === 0) return "";
+    const completo = d.padStart(3, "0");
+    const inteiro = completo.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    return `${inteiro},${completo.slice(-2)}`;
+};
+
 const MESES_CURTOS = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 const DIAS_CURTOS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
