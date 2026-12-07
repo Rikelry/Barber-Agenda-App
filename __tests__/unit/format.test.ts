@@ -41,3 +41,15 @@ describe("maskPhone", () => {
     expect(maskPhone("86999990000")).toBe(formatPhone("86999990000"));
   });
 });
+
+describe("formatPhone", () => {
+  it("usa 5 + 4 dígitos com 11 e 4 + 4 com 10", () => {
+    expect(formatPhone("86999990000")).toBe("(86) 99999-0000");
+    expect(formatPhone("8633330000")).toBe("(86) 3333-0000");
+  });
+
+  it("devolve o texto original quando não tem 10 nem 11 dígitos", () => {
+    expect(formatPhone("123")).toBe("123");
+    expect(formatPhone("")).toBe("");
+  });
+});
