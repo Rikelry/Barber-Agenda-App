@@ -1,0 +1,99 @@
+appId: host.exp.exponent
+---
+# Fluxo E2E: pedir um horário (barbearia → serviço → profissional/horário → revisão → pedido enviado).
+# Pré-requisito: Metro rodando em modo demonstração (EXPO_PUBLIC_USE_MOCK=1 npx expo start --go)
+# com "adb reverse tcp:8081 tcp:8081" (ou passe -e APP_URL=exp://127.0.0.1:8082).
+
+- evalScript: "${output.appUrl = typeof APP_URL !== 'undefined' && APP_URL ? APP_URL : 'exp://127.0.0.1:8081'}"
+- launchApp:
+    stopApp: true
+- openLink: ${output.appUrl}
+
+# Aguarda o app carregar ou o alerta de permissão do Expo Go aparecer.
+- extendedWaitUntil:
+    visible: "Barber Agenda|ALLOW|Permitir|Continue"
+    timeout: 30000
+
+- tapOn:
+    text: "ALLOW"
+    optional: true
+- tapOn:
+    text: "Permitir"
+    optional: true
+- tapOn:
+    text: "Continue"
+    optional: true
+- tapOn:
+    text: "Got it"
+    optional: true
+
+- extendedWaitUntil:
+    visible: "Barber Agenda"
+    timeout: 15000
+
+- tapOn:
+    text: "ALLOW"
+    optional: true
+
+# Se estiver na tela de login, entra com a conta de cliente do modo demonstração.
+- runFlow:
+    when:
+      visible: "Entrar"
+    commands:
+      - tapOn: "Entrar"
+      - extendedWaitUntil:
+          visible: "Entrar com e-mail"
+          timeout: 10000
+      - tapOn: "Entrar com e-mail"
+      - tapOn: "E-mail"
+      - inputText: "cliente@demo.app"
+      - tapOn: "Senha"
+      - inputText: "123456"
+      - hideKeyboard
+      - tapOn: "Entrar"
+
+# Confirma que a Home carregou e abre a barbearia Don Corleone.
+- extendedWaitUntil:
+    visible: "Tudo"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Barbearia Don Corleone"
+    direction: DOWN
+    timeout: 10000
+- tapOn: "Barbearia Don Corleone"
+
+# Na barbearia, a aba Serviços já vem selecionada; escolhe um serviço para agendar.
+- extendedWaitUntil:
+    visible: "Serviços"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      text: "Agendar Corte de Cabelo Masculino.*"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    text: "Agendar Corte de Cabelo Masculino.*"
+
+# Passo 1 do agendamento: escolhe o horário (só há um profissional, já selecionado).
+- extendedWaitUntil:
+    visible: "Agendar"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "08:00"
+    direction: DOWN
+    timeout: 15000
+- tapOn: "08:00"
+- tapOn: "Revisar agendamento"
+
+# Passo 2: revisa o resumo e confirma.
+- extendedWaitUntil:
+    visible: "Revisar"
+    timeout: 10000
+- assertVisible: "Total"
+- tapOn: "Solicitar horário"
+
+# Confirmação do pedido.
+- extendedWaitUntil:
+    visible: "Pedido enviado"
+    timeout: 10000
+- assertVisible: "Ver meus agendamentos"
