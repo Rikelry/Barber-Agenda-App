@@ -46,3 +46,4 @@ example/
 .vercel
 .env*
 !.env.example
+coverage/

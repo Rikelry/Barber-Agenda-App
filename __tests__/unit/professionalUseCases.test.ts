@@ -4,6 +4,7 @@ import { MemoryAuthSessionService } from "@/infra/services/memoryAuthSessionServ
 import type { IBarbershopDataSource } from "@/model/datasources/iBarbershopDataSource";
 import type { AgendaAppointmentData, IProfessionalDataSource } from "@/model/datasources/iProfessionalDataSource";
 import { ValidationError } from "@/model/errors";
+import type { IAuthSessionService } from "@/model/services/iAuthSessionService";
 import { ProfessionalUseCases } from "@/usecase/professionalUseCases";
 
 const ag = (id: string, ini: [number, number], fim: [number, number], status: AgendaAppointmentData["status"] = "confirmed", dia = 16): AgendaAppointmentData => ({
@@ -40,7 +41,7 @@ const montar = (agenda: AgendaAppointmentData[]) => {
   } as unknown as jest.Mocked<IBarbershopDataSource>;
   const sessao = new MemoryAuthSessionService();
   sessao.setSession({ token: "t", roles: ["profissional"], user: { id: "u1", name: "Zé", email: "", phone: "", avatarUrl: null, memberSince: new Date() } });
-  return { pro, sessao, casos: new ProfessionalUseCases(pro, barbearias, sessao) };
+  return { pro, barbearias, sessao, casos: new ProfessionalUseCases(pro, barbearias, sessao) };
 };
 
 describe("ProfessionalUseCases", () => {
@@ -124,5 +125,112 @@ describe("ProfessionalUseCases", () => {
     expect(pro.completeAppointment).toHaveBeenCalledWith("a1");
     await casos.cancelAppointment("a2");
     expect(pro.cancelAppointment).toHaveBeenCalledWith("a2");
+  });
+
+  it("getMe que falha reseta a identidade e a próxima chamada busca de novo", async () => {
+    const { pro, casos } = montar([]);
+    pro.getMe.mockRejectedValueOnce(new Error("sem vínculo"));
+    await expect(casos.listMyBlocks()).rejects.toThrow("sem vínculo");
+    await casos.listMyBlocks();
+    expect(pro.getMe).toHaveBeenCalledTimes(2);
+  });
+
+  it("funciona sem usuário na sessão", async () => {
+    const { pro, barbearias } = montar([]);
+    const semSessao = { getSession: () => null } as unknown as IAuthSessionService;
+    const casos = new ProfessionalUseCases(pro, barbearias, semSessao);
+    await casos.listMyBlocks();
+    expect(pro.getMe).toHaveBeenCalled();
+  });
+
+  it("local de trabalho tolera falha em horários e serviços e assume especialidade nula", async () => {
+    const { pro, casos, barbearias } = montar([]);
+    pro.getMe.mockResolvedValueOnce({ professionalId: "p1", barbershopId: "b1" });
+    barbearias.listBusinessHours.mockRejectedValueOnce(new Error("x"));
+    barbearias.listServices.mockRejectedValueOnce(new Error("x"));
+
+    const w = await casos.getWorkplace();
+
+    expect(w.specialty).toBeNull();
+    expect(w.services).toEqual([]);
+    expect(w.week.every((d) => d.hours === null)).toBe(true);
+  });
+
+  it("agenda do dia: serviço sumido vira 'Serviço' e não cria faixa livre sobreposta", async () => {
+    const { casos, barbearias } = montar([ag("a1", [9, 0], [10, 0]), ag("a2", [9, 15], [9, 45])]);
+    barbearias.listServices.mockResolvedValueOnce([]);
+
+    const { items } = await casos.getDayAgenda("2026-11-16");
+    const agendamentos = items.filter((i) => i.kind === "appointment");
+    const livres = items.filter((i) => i.kind === "free");
+
+    expect(agendamentos.map((i) => (i.kind === "appointment" ? i.serviceName : ""))).toEqual(["Serviço", "Serviço"]);
+    // A faixa livre só começa depois do atendimento mais longo (10:00), não sobrepõe o a2.
+    expect(livres.map((i) => (i.kind === "free" ? i.startsAt.getHours() : 0))).toEqual([10]);
+  });
+
+  it("agenda do dia tolera falha em serviços e horários (dia fechado)", async () => {
+    const { casos, barbearias } = montar([]);
+    barbearias.listServices.mockRejectedValueOnce(new Error("x"));
+    barbearias.listBusinessHours.mockRejectedValueOnce(new Error("x"));
+
+    const r = await casos.getDayAgenda("2026-11-16");
+
+    expect(r.closed).toBe(true);
+    expect(r.items).toEqual([]);
+  });
+
+  it("bloqueios: ordena grupos por início, domingo por último, e pontuais por início", async () => {
+    const { casos, pro } = montar([]);
+    pro.listRecurringUnavailabilities.mockResolvedValueOnce([
+      { id: "s", dayOfWeek: 0, startTime: "08:00", endTime: "09:00", reason: null },
+      { id: "q", dayOfWeek: 3, startTime: "12:00", endTime: "13:00", reason: null },
+    ]);
+    pro.listUnavailabilities.mockResolvedValueOnce([
+      { id: "b", startsAt: new Date(2026, 10, 21, 10), endsAt: new Date(2026, 10, 21, 11), reason: null },
+      { id: "a", startsAt: new Date(2026, 10, 20, 10), endsAt: new Date(2026, 10, 20, 11), reason: null },
+    ]);
+
+    const { recurring, oneOff } = await casos.listMyBlocks(new Date(2026, 10, 16));
+
+    expect(recurring.map((g) => g.startTime)).toEqual(["08:00", "12:00"]);
+    expect(oneOff.map((u) => u.id)).toEqual(["a", "b"]);
+  });
+
+  it("recorrente valida o formato dos horários e envia motivo vazio como indefinido", async () => {
+    const { casos, pro } = montar([]);
+    const erro = await casos
+      .addRecurringBlock({ days: [1], startTime: "25:00", endTime: "9h", reason: "" })
+      .catch((e: unknown) => e);
+    expect((erro as ValidationError).fields).toEqual({
+      startTime: "Use o formato HH:mm.",
+      endTime: "Use o formato HH:mm.",
+    });
+
+    await casos.addRecurringBlock({ days: [1], startTime: "08:00", endTime: "09:00", reason: "   " });
+    expect(pro.addRecurringUnavailability).toHaveBeenLastCalledWith(expect.anything(), 1, "08:00", "09:00", undefined);
+  });
+
+  it("pontual valida o formato da data e envia motivo vazio como indefinido", async () => {
+    const { casos, pro } = montar([]);
+    const hoje = new Date(2026, 10, 16, 10);
+    const erro = await casos
+      .addOneOffBlock({ date: "20/11/2026", startTime: "14:00", endTime: "16:00", reason: "" }, hoje)
+      .catch((e: unknown) => e);
+    expect((erro as ValidationError).fields).toEqual({ date: "Escolha uma data a partir de hoje." });
+
+    await casos.addOneOffBlock({ date: "2026-11-20", startTime: "14:00", endTime: "16:00", reason: " " }, hoje);
+    expect(pro.addUnavailability).toHaveBeenLastCalledWith(
+      expect.anything(),
+      new Date(2026, 10, 20, 14),
+      new Date(2026, 10, 20, 16),
+      undefined,
+    );
+  });
+
+  it("remove bloqueio pontual pela identidade do profissional", async () => {
+    const { casos, pro } = montar([]);
+    await casos.removeOneOffBlock("u1");
+    expect(pro.removeUnavailability).toHaveBeenCalledWith(expect.objectContaining({ professionalId: "p1" }), "u1");
   });
 });

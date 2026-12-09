@@ -67,6 +67,29 @@ describe("PortfolioUseCases", () => {
     await expect(casos.getPhoto("p1", "outra")).rejects.toBeInstanceOf(DomainError);
   });
 
+  it("delega as listagens e a remoção para o data source", async () => {
+    const { casos, fonte } = montar();
+    await casos.listMine();
+    await casos.listByProfessional("p1");
+    await casos.listByBarbershop("b1");
+    await casos.listInspirations();
+    await casos.remove("f1");
+    expect(fonte.listMine).toHaveBeenCalled();
+    expect(fonte.listByProfessional).toHaveBeenCalledWith("p1");
+    expect(fonte.listByBarbershop).toHaveBeenCalledWith("b1");
+    expect(fonte.listFeatured).toHaveBeenCalled();
+    expect(fonte.remove).toHaveBeenCalledWith("f1");
+  });
+
+  it("recusa legenda longa demais e converte legenda vazia em nula", async () => {
+    const { casos, fonte } = montar();
+    await expect(
+      casos.publish({ caption: "x".repeat(121), serviceId: null, featured: false, consent: true }, ARQUIVO),
+    ).rejects.toMatchObject({ fields: { caption: "Use no máximo 120 caracteres." } });
+    await casos.publish({ caption: "   ", serviceId: null, featured: false, consent: true }, ARQUIVO);
+    expect(fonte.publish).toHaveBeenLastCalledWith(expect.objectContaining({ caption: null }));
+  });
+
   it("denuncia a foto com o motivo limpo (ou sem motivo) e recusa motivo longo demais", async () => {
     const { fonte, casos } = montar();
     await casos.report("f1", "  foto de outra barbearia  ");

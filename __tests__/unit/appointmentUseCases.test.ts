@@ -1,4 +1,4 @@
-import { describe, expect, it, jest } from "@jest/globals";
+import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
 
 import type { AppointmentData, IAppointmentDataSource } from "@/model/datasources/iAppointmentDataSource";
 import type { IBarbershopDataSource } from "@/model/datasources/iBarbershopDataSource";
@@ -118,5 +118,106 @@ describe("AppointmentUseCases", () => {
     expect(casos.bookableProfessionals(lista).map((p) => p.id)).toEqual(["p2"]);
     // Sem sessão (ex.: cliente ainda carregando), não esconde ninguém.
     expect(new AppointmentUseCases(agendamentos, barbearias).bookableProfessionals(lista)).toHaveLength(2);
+  });
+});
+
+describe("AppointmentUseCases — bordas", () => {
+  const lista = [agendamento("a", new Date(2026, 10, 20, 9), "confirmed")];
+
+  const fabricar = (dados: AppointmentData[]): jest.Mocked<IAppointmentDataSource> => ({
+    listMine: jest.fn(async () => dados),
+    create: jest.fn(async (r) => agendamento("novo", toDateTime(r.date, r.time), "confirmed")),
+    cancel: jest.fn(async () => undefined),
+    reschedule: jest.fn(async (id, date, time) => agendamento(id, toDateTime(date, time), "confirmed")),
+    listAvailableSlots: jest.fn(async () => []),
+    acceptProposal: jest.fn(async () => undefined),
+    rejectProposal: jest.fn(async () => undefined),
+  });
+
+  it("data malformada cai nos padrões de mês, dia e minuto", () => {
+    expect(toDateTime("", "")).toEqual(new Date(0, 0, 1, 0, 0));
+  });
+
+  it("sem agendamentos futuros ativos não há próximo a mostrar", async () => {
+    const { casos } = montar([agendamento("velho", new Date(2026, 10, 10, 9), "completed")]);
+    expect(await casos.getNextAppointment(AGORA)).toBeNull();
+  });
+
+  it("agendamento ativo que já começou vai para o histórico", async () => {
+    const { casos } = montar([agendamento("pendente-passado", new Date(2026, 10, 16, 8), "pending")]);
+    const { upcoming, history } = await casos.listMyAppointments(AGORA);
+    expect(upcoming).toHaveLength(0);
+    expect(history.map((a) => a.id)).toEqual(["pendente-passado"]);
+  });
+
+  it("usa 'Barbearia' quando o nome da barbearia não carrega", async () => {
+    const barbearias = {
+      getBarbershop: jest.fn(async () => {
+        throw new Error("sem rede");
+      }),
+    } as unknown as IBarbershopDataSource;
+    const casos = new AppointmentUseCases(fabricar(lista), barbearias);
+    const { upcoming } = await casos.listMyAppointments(AGORA);
+    expect(upcoming[0]!.barbershopName).toBe("Barbearia");
+  });
+
+  it("recusa data fora do formato AAAA-MM-DD antes de chamar a API", async () => {
+    const agendamentos = fabricar([]);
+    const casos = new AppointmentUseCases(agendamentos, { getBarbershop: jest.fn() } as unknown as IBarbershopDataSource);
+    const erro = await casos
+      .book({ barbershopId: "b1", serviceId: "s1", professionalId: "p1", date: "16/11/2026", time: "15:00" }, AGORA)
+      .catch((e: unknown) => e);
+    expect((erro as ValidationError).fields).toEqual({ date: "Escolha uma data a partir de hoje." });
+    expect(agendamentos.create).not.toHaveBeenCalled();
+  });
+
+  it("aceitar a sugestão exige o horário sugerido", async () => {
+    const agendamentos = fabricar([]);
+    const casos = new AppointmentUseCases(agendamentos, { getBarbershop: jest.fn() } as unknown as IBarbershopDataSource);
+    const semProposta = {
+      ...agendamento("a", new Date(2026, 10, 17, 11), "awaiting_client"),
+      barbershopName: "Don Corleone",
+      proposal: null,
+    };
+    await expect(casos.acceptProposal(semProposta)).rejects.toBeInstanceOf(DomainError);
+    expect(agendamentos.acceptProposal).not.toHaveBeenCalled();
+  });
+
+  it("sessão sem e-mail não esconde nenhum profissional", () => {
+    const agendamentos = fabricar([]);
+    const barbearias = { getBarbershop: jest.fn() } as unknown as IBarbershopDataSource;
+    const sessao = { getSession: () => ({ user: { email: "   " } }) } as unknown as IAuthSessionService;
+    const casos = new AppointmentUseCases(agendamentos, barbearias, sessao);
+    const profissionais = [
+      { id: "p1", barbershopId: "b1", name: "A", email: "a@barber.com", phone: "", specialty: null, avatarUrl: null },
+    ];
+    expect(casos.bookableProfessionals(profissionais)).toHaveLength(1);
+  });
+});
+
+describe("AppointmentUseCases — relógio atual", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.setSystemTime(AGORA);
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("lista, agenda, reagenda e consulta horários sem a data explícita", async () => {
+    const { agendamentos, casos } = montar([agendamento("proximo", new Date(2026, 10, 17, 15), "confirmed")]);
+    const { upcoming } = await casos.listMyAppointments();
+    expect(upcoming.map((a) => a.id)).toEqual(["proximo"]);
+    expect((await casos.getNextAppointment())?.id).toBe("proximo");
+
+    await casos.book({ barbershopId: "b1", serviceId: "s1", professionalId: "p1", date: "2026-11-17", time: "15:00" });
+    expect(agendamentos.create).toHaveBeenCalled();
+
+    await casos.getAvailableSlots("b1", "p1", "s1", "2026-11-17");
+
+    const atual = { ...agendamento("a1", new Date(2026, 10, 17, 15), "confirmed"), barbershopName: "Don Corleone" };
+    await casos.reschedule(atual, "2026-11-18", "11:00");
+    expect(agendamentos.reschedule).toHaveBeenCalledWith("a1", "2026-11-18", "11:00");
   });
 });

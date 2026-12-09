@@ -38,4 +38,15 @@ describe("ProfileUseCases", () => {
     const salvo = await casos.completeProfile("Jo", "(86) 99929-2905");
     expect(salvo).toMatchObject({ name: "Jo", phone: "86999292905" });
   });
+
+  it("recusa salvar perfil inválido antes de tocar no data source", async () => {
+    const casos = new ProfileUseCases(new InMemoryUserDataSource());
+    await expect(casos.saveProfile({ ...FORM_OK, name: "Fe", phone: "123" })).rejects.toBeInstanceOf(ValidationError);
+  });
+
+  it("lê o perfil atual e exclui a conta", async () => {
+    const casos = new ProfileUseCases(new InMemoryUserDataSource());
+    await expect(casos.getProfile()).resolves.toMatchObject({ name: "Felipe Albuquerque" });
+    await expect(casos.deleteAccount()).resolves.toBeUndefined();
+  });
 });
