@@ -10,15 +10,18 @@ process.env.JWT_SECRET = "segredo-de-teste";
 /** jest.fn tipado como assíncrono — sem isso o tipo inferido seria `never`. */
 const mockAsync = () => jest.fn<(...args: unknown[]) => Promise<unknown>>();
 
-/** upload do Supabase controlável, para exercitar os caminhos de erro do StorageService real. */
+/** Chamadas do Supabase controláveis, para exercitar os caminhos de erro do StorageService real. */
 const mockUpload = mockAsync();
+const mockRemove = mockAsync();
+const mockGetPublicUrl = jest.fn((_path: string) => ({ data: { publicUrl: "https://cdn.exemplo/foto.jpg" } }));
 
 jest.mock("@/infra/database/supabase", () => ({
   supabase: {
     storage: {
       from: () => ({
         upload: (...args: unknown[]) => mockUpload(...args),
-        getPublicUrl: () => ({ data: { publicUrl: "https://cdn.exemplo/foto.jpg" } }),
+        getPublicUrl: (path: string) => mockGetPublicUrl(path),
+        remove: (...args: unknown[]) => mockRemove(...args),
       }),
     },
   },
@@ -33,6 +36,7 @@ const { PortfolioController } = require("@/infra/http/controllers/PortfolioContr
 const { routerPortfolio } = require("@/infra/http/routes/portfolio.routes") as typeof import("@/infra/http/routes/portfolio.routes");
 const { StorageController } = require("@/infra/http/controllers/StorageController") as typeof import("@/infra/http/controllers/StorageController");
 const { routerStorage } = require("@/infra/http/routes/storage.routes") as typeof import("@/infra/http/routes/storage.routes");
+const { StorageService, UploadValidationError } = require("@/infra/services/StorageService") as typeof import("@/infra/services/StorageService");
 
 /** Cria o controller com dependências falsas (casos de uso / repositórios) sem repetir os tipos. */
 const instanciar = <T>(Ctor: new (...args: never[]) => T, deps: unknown[]): T => new Ctor(...(deps as never[]));
@@ -472,5 +476,54 @@ describe("StorageController e rota de upload", () => {
     const r = await request(a).post("/upload").field("folder", "portfolio");
 
     expect(r.status).toBe(401);
+  });
+});
+
+describe("StorageService: validações e remoção no bucket", () => {
+  const servico = new StorageService();
+
+  const arquivo = (over: Partial<{ size: number; mimetype: string; originalname: string }> = {}) => ({
+    fieldname: "file",
+    originalname: over.originalname ?? "foto.jpg",
+    encoding: "7bit",
+    mimetype: over.mimetype ?? "image/jpeg",
+    buffer: Buffer.from("abc"),
+    size: over.size ?? 3,
+  });
+
+  beforeEach(() => {
+    mockUpload.mockReset();
+    mockUpload.mockResolvedValue({ error: null });
+    mockRemove.mockReset();
+    mockRemove.mockResolvedValue({ error: null });
+  });
+
+  it("recusa quando nenhum arquivo é informado", async () => {
+    await expect(
+      servico.uploadImage({ file: undefined as never, folder: "portfolio" }),
+    ).rejects.toBeInstanceOf(UploadValidationError);
+  });
+
+  it("recusa um arquivo maior que 5MB", async () => {
+    await expect(
+      servico.uploadImage({ folder: "portfolio", file: arquivo({ size: 6 * 1024 * 1024 }) }),
+    ).rejects.toThrow(/muito grande/);
+  });
+
+  it("recusa quando o Storage não devolve a URL pública", async () => {
+    mockGetPublicUrl.mockReturnValueOnce({ data: { publicUrl: "" } });
+    await expect(servico.uploadImage({ folder: "portfolio", file: arquivo() })).rejects.toThrow(/URL pública/);
+  });
+
+  it("não remove nada quando o caminho é vazio", async () => {
+    await expect(servico.removeObject("")).resolves.toBe(false);
+    expect(mockRemove).not.toHaveBeenCalled();
+  });
+
+  it("remove um objeto e devolve true; devolve false se o Storage falhar", async () => {
+    await expect(servico.removeObject("portfolio/x.jpg")).resolves.toBe(true);
+
+    mockRemove.mockResolvedValueOnce({ error: { message: "falha" } });
+    await expect(servico.removeObject("portfolio/y.jpg")).resolves.toBe(false);
   });
 });
