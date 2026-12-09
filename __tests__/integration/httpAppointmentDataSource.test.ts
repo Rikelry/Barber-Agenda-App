@@ -53,4 +53,48 @@ describe("HttpAppointmentDataSource", () => {
       "GET /barbershops/b1/professionals/p1/available-slots?date=2026-11-17&serviceId=s1",
     ]);
   });
+
+  it("aceita e recusa a sugestão nas rotas certas", async () => {
+    fetchMock.mockResolvedValue(resposta(DTO));
+    const f = fonte();
+    await f.acceptProposal("a1");
+    await f.rejectProposal("a/2");
+    const chamadas = fetchMock.mock.calls.map(([url, init]) => `${init.method} ${url.replace("http://api.teste/api/v1", "")}`);
+    expect(chamadas).toEqual([
+      "PATCH /agendamentos/a1/aceitar-sugestao",
+      "PATCH /agendamentos/a%2F2/recusar-sugestao",
+    ]);
+  });
+
+  it("assume status confirmado para status desconhecido e converte a sugestão", async () => {
+    fetchMock.mockResolvedValue(
+      resposta({
+        agendamentos: [
+          {
+            ...DTO,
+            id: "a3",
+            status: "status-novo",
+            rejectionReason: "sem vaga",
+            proposal: { date: "2026-11-20", startTime: "08:00", endTime: "09:00" },
+          },
+        ],
+      }),
+    );
+    const [a] = await fonte().listMine();
+    expect(a!.status).toBe("confirmed");
+    expect(a!.rejectionReason).toBe("sem vaga");
+    expect(a!.proposal?.startsAt).toEqual(new Date(2026, 10, 20, 8, 0));
+  });
+
+  it("usa valores padrão quando a data e a hora vêm vazias", async () => {
+    fetchMock.mockResolvedValue(resposta({ agendamentos: [{ ...DTO, date: "", startTime: "", endTime: "" }] }));
+    const [a] = await fonte().listMine();
+    expect(a!.startsAt).toEqual(new Date(0, 0, 1, 0, 0));
+    expect(a!.endsAt).toEqual(new Date(0, 0, 1, 0, 0));
+  });
+
+  it("recusa listagem fora do formato esperado", async () => {
+    fetchMock.mockResolvedValue(resposta({ agendamentos: "nao-e-lista" }));
+    await expect(fonte().listMine()).rejects.toMatchObject({ code: "INVALID_DATA" });
+  });
 });
