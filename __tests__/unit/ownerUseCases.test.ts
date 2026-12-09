@@ -39,6 +39,10 @@ const montar = () => {
     joinAsProfessional: jest.fn(async () => ({ id: "p-dono" })),
     createService: jest.fn(async () => ({ id: "s9" })),
     updateService: jest.fn(async () => ({})),
+    listProfessionals: jest.fn(async () => [{ id: "p1" }]),
+    updateProfessional: jest.fn(async () => ({ id: "p1" })),
+    removeProfessional: jest.fn(async () => undefined),
+    listServices: jest.fn(async () => [{ id: "s1" }]),
   } as unknown as jest.Mocked<IBarbershopDataSource>;
   const imagens: jest.Mocked<IImageStorageService> = { upload: jest.fn(async () => "https://cdn/logo.png") };
   const sessao = new MemoryAuthSessionService();
@@ -165,5 +169,83 @@ describe("OwnerUseCases", () => {
     expect(fonte.createService).toHaveBeenLastCalledWith("b1", { name: "Pacote", durationMinutes: 120, price: 1234.5 });
     await casos.addService("b1", { name: "Barba", description: "", durationMinutes: "30", price: "35" }, { uri: "file:///b.jpg", name: "b.jpg", mimeType: "image/jpeg" });
     expect(fonte.updateService).toHaveBeenLastCalledWith("b1", "s9", { imageUrl: "https://cdn/logo.png" });
+  });
+
+  it("abre o formulário da barbearia com o endereço separado", async () => {
+    const { casos } = montar();
+    const { barbershop, form } = await casos.getBarbershopForm("b1");
+    expect(barbershop.name).toBe("Matriz");
+    expect(form.name).toBe("Matriz");
+    expect(form.street).toBe("Av. Paulista");
+    expect(form.number).toBe("1000");
+    expect(form.city).toBe("São Paulo");
+    expect(form.cep).toBe("01311-000");
+  });
+
+  it("atualiza a barbearia com e sem logo", async () => {
+    const { fonte, imagens, casos } = montar();
+    const form = { name: "Matriz 2", phone: "(11) 3444-4444", ...COMPLETO };
+
+    await casos.updateBarbershop("b1", form, null);
+    expect(fonte.updateBarbershop).toHaveBeenLastCalledWith("b1", {
+      name: "Matriz 2",
+      phone: "1134444444",
+      address: "Av. Paulista, 1000 - Sala 402 - Bela Vista, São Paulo - SP, CEP 01311-000",
+    });
+
+    const logo = { uri: "file:///logo.jpg", name: "logo.jpg", mimeType: "image/jpeg" };
+    await casos.updateBarbershop("b1", form, logo);
+    expect(imagens.upload).toHaveBeenLastCalledWith(logo, "barbershops", "b1");
+    expect(fonte.updateBarbershop).toHaveBeenLastCalledWith("b1", expect.objectContaining({ avatarUrl: "https://cdn/logo.png" }));
+  });
+
+  it("lista e atualiza profissionais, remove um e lista serviços", async () => {
+    const { fonte, casos } = montar();
+    expect(await casos.listProfessionals("b1")).toEqual([{ id: "p1" }]);
+
+    await casos.updateProfessional("b1", "p1", {
+      name: "Lucas Silva",
+      phone: "(11) 99999-9999",
+      email: "l@mail.com",
+      password: "",
+      specialty: "Barba",
+    });
+    expect(fonte.updateProfessional).toHaveBeenCalledWith("b1", "p1", {
+      name: "Lucas Silva",
+      phone: "11999999999",
+      specialty: "Barba",
+    });
+
+    await casos.removeProfessional("b1", "p1");
+    expect(fonte.removeProfessional).toHaveBeenCalledWith("b1", "p1");
+    expect(await casos.listServices("b1")).toEqual([{ id: "s1" }]);
+  });
+
+  it("atualiza serviço com e sem foto e recusa especialidade longa demais", async () => {
+    const { fonte, imagens, casos } = montar();
+
+    await casos.updateService("b1", "s9", { name: "Corte", description: "  ", durationMinutes: "40", price: "50" });
+    expect(fonte.updateService).toHaveBeenLastCalledWith("b1", "s9", {
+      name: "Corte",
+      durationMinutes: 40,
+      price: 50,
+      description: "",
+    });
+
+    const foto = { uri: "file:///s.jpg", name: "s.jpg", mimeType: "image/jpeg" };
+    await casos.updateService("b1", "s9", { name: "Corte", description: "top", durationMinutes: "40", price: "50" }, foto);
+    expect(imagens.upload).toHaveBeenLastCalledWith(foto, "services", "s9");
+    expect(fonte.updateService).toHaveBeenLastCalledWith("b1", "s9", expect.objectContaining({ imageUrl: "https://cdn/logo.png" }));
+
+    await expect(casos.joinAsProfessional("b1", "x".repeat(101))).rejects.toMatchObject({
+      fields: { specialty: "Use até 100 caracteres." },
+    });
+  });
+
+  it("exige sessão para listar as barbearias do dono", async () => {
+    const { fonte } = montar();
+    const sessaoVazia = new MemoryAuthSessionService();
+    const casos = new OwnerUseCases(fonte, { upload: jest.fn(async () => "x") } as unknown as IImageStorageService, sessaoVazia);
+    await expect(casos.listMyBarbershops()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 });
