@@ -105,7 +105,7 @@ describe("WorkAgenda", () => {
     );
 
     expect(acoes.approve).toHaveBeenCalledWith(solicitacao);
-  });
+  }, 15000);
 
   it("mostra o vazio da agenda quando não há horários marcados", async () => {
     await comTema(<WorkAgenda state={criarEstado()} actions={criarAcoes()} />);

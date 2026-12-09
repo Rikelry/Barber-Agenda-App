@@ -11,6 +11,7 @@ import type { IBusinessHoursRepository } from "@/model/datasources/IBusinessHour
 import type { IProfissionalRepository } from "@/model/datasources/IProfissionalRepository";
 import type { IServicoRepository } from "@/model/datasources/IServicoRepository";
 import type { IUsuarioRepository } from "@/model/datasources/IUsuarioRepository";
+import type { IEmailService } from "@/model/services/IEmailService";
 
 import { CriarBarbeariaUseCase } from "@/usecase/CriarBarbeariaUseCase";
 import { AtualizarBarbeariaUseCase } from "@/usecase/AtualizarBarbeariaUseCase";
@@ -157,6 +158,14 @@ const criarUsuarioRepo = (): jest.Mocked<IUsuarioRepository> =>
     deletar: jest.fn(),
   }) as unknown as jest.Mocked<IUsuarioRepository>;
 
+const criarEmailService = (): jest.Mocked<IEmailService> =>
+  ({
+    enviarEmailRecuperacaoSenha: jest.fn<(destinatario: string, linkRedefinicao: string) => Promise<void>>(),
+    enviarDenunciaFoto: jest.fn(),
+    enviarBarbeariaParaAnalise: jest.fn(),
+    enviarResultadoModeracao: jest.fn(),
+  }) as unknown as jest.Mocked<IEmailService>;
+
 beforeEach(() => {
   jest.clearAllMocks();
   hashFake.mockResolvedValue("hash-novo");
@@ -166,7 +175,8 @@ describe("CriarBarbeariaUseCase", () => {
   const montar = () => {
     const barbearias = criarBarbeariaRepo();
     const usuarios = criarUsuarioRepo();
-    return { barbearias, usuarios, caso: new CriarBarbeariaUseCase(barbearias, usuarios) };
+    const email = criarEmailService();
+    return { barbearias, usuarios, email, caso: new CriarBarbeariaUseCase(barbearias, usuarios, email) };
   };
 
   it("cria a barbearia e promove o usuário a owner", async () => {

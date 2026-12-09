@@ -101,7 +101,7 @@ describe("rotas de barbearia e horários de funcionamento", () => {
     const r = await request(app).get("/barbershops/b1").set("Authorization", bearer());
 
     expect(r.status).toBe(200);
-    expect(buscarUC.executar).toHaveBeenCalledWith("b1");
+    expect(buscarUC.executar).toHaveBeenCalledWith("b1", { id: "u1", roles: ["cliente"] });
   });
 
   it("encaminha o erro do caso de uso para o errorHandler", async () => {

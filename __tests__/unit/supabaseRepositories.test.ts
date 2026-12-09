@@ -123,6 +123,7 @@ describe("SupabaseUsuarioRepository", () => {
     googleId: null,
     nameEditedAt: null,
     avatarEditedAt: null,
+    isAdmin: false,
     createdAt: "2026-01-01T00:00:00Z",
     updatedAt: "2026-01-02T00:00:00Z",
   };
@@ -298,6 +299,9 @@ describe("SupabaseBarbeariaRepository", () => {
     phone: "119",
     ownerId: "o1",
     avatarUrl: null,
+    moderationStatus: "aprovada",
+    reviewedAt: null,
+    rejectionReason: null,
     createdAt: "2026-01-01T00:00:00Z",
     updatedAt: "2026-01-02T00:00:00Z",
   };
