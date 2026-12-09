@@ -191,7 +191,11 @@ describe("ListarHorariosDisponiveisUseCase", () => {
     const recorrentes = {
       listarPorProfissional: jest.fn<(professionalId: string) => Promise<IndisponibilidadeRecorrente[]>>(async () => o.recorrentes ?? []),
     } as unknown as jest.Mocked<IIndisponibilidadeRecorrenteRepository>;
-    return new ListarHorariosDisponiveisUseCase(profissionais, servicos, businessHours, agendamentos, indisponibilidades, recorrentes);
+    const barbearias = {
+      // Barbearia aprovada: a moderação (issue #30) libera a listagem de horários.
+      buscarPorId: jest.fn<(id: string) => Promise<Barbearia | null>>(async () => barbearia("dono")),
+    } as unknown as jest.Mocked<IBarbeariaRepository>;
+    return new ListarHorariosDisponiveisUseCase(profissionais, servicos, businessHours, agendamentos, indisponibilidades, recorrentes, barbearias);
   };
 
   beforeEach(() => {

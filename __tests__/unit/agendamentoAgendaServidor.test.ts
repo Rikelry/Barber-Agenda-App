@@ -232,6 +232,9 @@ describe("CriarAgendamentoUseCase", () => {
     const horarios = criarBusinessHoursRepo();
     const bloqueio = criarVerificarBloqueio();
     const notificacao = criarNotificacao();
+    const barbearias = criarBarbeariaRepo();
+    // Barbearia aprovada: a moderação (issue #30) libera o agendamento.
+    barbearias.buscarPorId.mockResolvedValue(barbearia());
     return {
       agendamentos,
       profissionais,
@@ -240,7 +243,8 @@ describe("CriarAgendamentoUseCase", () => {
       horarios,
       bloqueio,
       notificacao,
-      caso: new CriarAgendamentoUseCase(agendamentos, profissionais, servicos, usuarios, horarios, bloqueio, notificacao),
+      barbearias,
+      caso: new CriarAgendamentoUseCase(agendamentos, profissionais, servicos, usuarios, horarios, bloqueio, notificacao, barbearias),
     };
   };
 
