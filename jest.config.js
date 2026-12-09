@@ -7,7 +7,22 @@ module.exports = {
     "^@/(.*)$": "<rootDir>/src/$1",
   },
   testMatch: ["<rootDir>/__tests__/**/*.test.{ts,tsx}"],
-  collectCoverageFrom: ["src/**/*.{ts,tsx}", "!src/app/**"],
+  collectCoverageFrom: [
+    "src/**/*.{ts,tsx}",
+    "!src/app/**",
+    // Sem código executável: barrels, tipos e contratos puros.
+    "!src/**/index.ts",
+    "!src/**/*.types.ts",
+    "!src/**/*.d.ts",
+    "!src/model/datasources/**",
+    "!src/model/services/**",
+    "!src/usecase/I*.ts",
+    "!src/usecase/i*.ts",
+    // Bootstrap: sobem processo/servidor/cliente e não têm regra de negócio.
+    "!src/infra/http/server.ts",
+    "!src/infra/database/**",
+    "!src/di/**",
+  ],
   coverageThreshold: {
     global: {
       statements: 80,
