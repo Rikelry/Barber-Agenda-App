@@ -52,7 +52,7 @@ const USE_MOCK = process.env.EXPO_PUBLIC_USE_MOCK === "1";
 
 const barbershopDataSource = USE_MOCK ? new DemoBarbershopDataSource() : new HttpBarbershopDataSource(httpClient);
 
-export const barbershopUseCases = new BarbershopUseCases(barbershopDataSource);
+export const barbershopUseCases = new BarbershopUseCases(barbershopDataSource, authSession);
 export const ownerUseCases = new OwnerUseCases(
   barbershopDataSource,
   new HttpImageStorageService(httpClient),

@@ -11,6 +11,7 @@ import type {
 } from "@/model/datasources/iProfessionalDataSource";
 import type { AgendaAppointment } from "@/model/entities/agendaAppointment";
 import type { Barbershop, BarbershopForReview } from "@/model/entities/barbershop";
+import type { BarbershopReport, Guideline, SanctionAction, SanctionedBarbershop } from "@/model/entities/moderation";
 import type { BusinessHours } from "@/model/entities/businessHours";
 import type { IAuthDataSource } from "@/model/datasources/iAuthDataSource";
 import type { BarbershopSummary, IBarbershopDataSource } from "@/model/datasources/iBarbershopDataSource";
@@ -399,6 +400,11 @@ export class DemoBarbershopDataSource implements IBarbershopDataSource {
     return { ...barbearia };
   }
 
+  /** Aceita a denúncia (sem gravar) para o fluxo poder ser visto no modo demonstração. */
+  async reportBarbershop(): Promise<void> {
+    await demoAtraso();
+  }
+
   async listProfessionals(barbershopId: string): Promise<Professional[]> {
     return DEMO_PROFESSIONALS.filter((p) => p.barbershopId === barbershopId);
   }
@@ -740,5 +746,59 @@ export class DemoModerationDataSource implements IModerationDataSource {
       moderationStatus: decision === "aprovar" ? "aprovada" : "rejeitada",
       rejectionReason: decision === "aprovar" ? null : reason,
     };
+  }
+
+  /** Uma denúncia de exemplo contra a primeira barbearia (issue #47). */
+  private denuncias: BarbershopReport[] = [
+    {
+      id: "demo-denuncia",
+      barbershop: { ...DEMO_BARBERSHOPS[0], moderationStatus: "aprovada" },
+      guideline: "nome_ofensivo",
+      description: null,
+      reporterEmail: "cliente@exemplo.com",
+      ownerName: "Dono",
+      ownerEmail: "dono@exemplo.com",
+      previousWarnings: 0,
+      reportedAt: new Date(),
+    },
+  ];
+
+  private sancionadas: SanctionedBarbershop[] = [];
+
+  async listReports(): Promise<BarbershopReport[]> {
+    await demoAtraso();
+    return this.denuncias.map((d) => ({ ...d }));
+  }
+
+  async dismissReport(reportId: string): Promise<void> {
+    await demoAtraso();
+    this.denuncias = this.denuncias.filter((d) => d.id !== reportId);
+  }
+
+  async listSanctioned(): Promise<SanctionedBarbershop[]> {
+    await demoAtraso();
+    return this.sancionadas.map((s) => ({ ...s }));
+  }
+
+  async applySanction(
+    barbershopId: string,
+    action: SanctionAction,
+    guideline: Guideline | null,
+    message: string | null,
+  ): Promise<Barbershop> {
+    await demoAtraso();
+    const base =
+      this.sancionadas.find((s) => s.barbershop.id === barbershopId)?.barbershop ??
+      DEMO_BARBERSHOPS.find((b) => b.id === barbershopId);
+    if (!base) throw naoEncontrada();
+    this.denuncias = this.denuncias.filter((d) => d.barbershop.id !== barbershopId);
+    this.sancionadas = this.sancionadas.filter((s) => s.barbershop.id !== barbershopId);
+    if (action === "aviso" && guideline && message) {
+      return { ...base, lastWarning: { guideline, message, issuedAt: new Date() } };
+    }
+    const status = action === "bloqueio" ? "bloqueada" : action === "banimento" ? "banida" : "aprovada";
+    const barbearia: Barbershop = { ...base, moderationStatus: status, rejectionReason: message };
+    if (status !== "aprovada") this.sancionadas.push({ barbershop: barbearia, ownerName: "Dono", ownerEmail: "dono@exemplo.com" });
+    return barbearia;
   }
 }

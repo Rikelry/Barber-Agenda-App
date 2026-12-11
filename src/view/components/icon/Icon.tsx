@@ -55,6 +55,13 @@ const SIMBOLOS: Record<string, Simbolo> = {
     notes: { material: "notes", ios: "text.alignleft" },
     // Tela de entrada: botão "Entrar com e-mail".
     mail: { material: "mail", ios: "envelope" },
+    // Denúncia e moderação de barbearias (issue #47).
+    flag: { material: "flag", ios: "flag" },
+    shield: { material: "shield", ios: "shield" },
+    warning: { material: "warning", ios: "exclamationmark.triangle" },
+    block: { material: "block", ios: "nosign" },
+    radioOn: { material: "radio_button_checked", ios: "largecircle.fill.circle" },
+    radioOff: { material: "radio_button_unchecked", ios: "circle" },
 };
 
 export const Icon = ({ name, size = 24, color, style, children }: IconProps) => {

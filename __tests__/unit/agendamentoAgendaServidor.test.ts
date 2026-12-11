@@ -650,6 +650,8 @@ describe("ReagendarAgendamentoUseCase", () => {
     const horarios = criarBusinessHoursRepo();
     const bloqueio = criarVerificarBloqueio();
     const barbearias = criarBarbeariaRepo();
+    // Barbearia aprovada por padrão: reagendar só vale nela (issue #47).
+    barbearias.buscarPorId.mockResolvedValue(barbearia());
     return {
       agendamentos,
       profissionais,
@@ -1257,6 +1259,8 @@ describe("SugerirHorarioUseCase", () => {
     const agendamentos = criarAgendamentoRepo();
     const profissionais = criarProfissionalRepo();
     const barbearias = criarBarbeariaRepo();
+    // Barbearia aprovada por padrão: sugerir horário só vale nela (issue #47).
+    barbearias.buscarPorId.mockResolvedValue(barbearia());
     const servicos = criarServicoRepo();
     const horarios = criarBusinessHoursRepo();
     const bloqueio = criarVerificarBloqueio();
