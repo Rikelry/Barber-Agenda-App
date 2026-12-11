@@ -1,6 +1,7 @@
 // @servidor — servidor Express. Não é código do MVVM do app e não está sujeito às suas regras.
 import { IAgendamentoRepository } from '../model/datasources/IAgendamentoRepository'
 import { AppError } from '../infra/errors/AppError'
+import { garantirBarbeariaAprovada } from './ModeracaoBarbeariaUseCases'
 import { instanteDaAgenda } from '../infra/utils/dateUtils'
 import { IProfissionalRepository } from '../model/datasources/IProfissionalRepository'
 import { IBarbeariaRepository } from '../model/datasources/IBarbeariaRepository'
@@ -53,6 +54,9 @@ export class SugerirHorarioUseCase implements ISugerirHorarioUseCase {
     if (agendamento.status !== 'pendente') {
       throw new AppError('Só é possível sugerir outro horário para um pedido pendente.', 400, 'INVALID_STATUS')
     }
+
+    // Bloqueada: não marca horário novo, nem por sugestão (issue #47).
+    await garantirBarbeariaAprovada(this.barbeariaRepository, agendamento.barbershopId)
 
     const servico = await this.servicoRepository.buscarPorId(agendamento.serviceId, agendamento.barbershopId)
     if (!servico) {

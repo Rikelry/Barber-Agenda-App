@@ -1,20 +1,24 @@
 // Barbearia: foto em largura total no topo com voltar e informações sobrepostas, trabalhos da
 // equipe em galeria horizontal, abas Serviços e Profissionais (cards com foto, preço e Agendar)
-// e a barra de navegação inferior fixa.
+// e a barra de navegação inferior fixa. No topo direito, Denunciar (quem não é o dono, issue #47)
+// ou Moderar (administrador), cada um com o seu diálogo.
 
 import { useState } from "react";
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { BarbershopHero, ProfessionalCard, ServiceCard } from "@/view/components/barbershopDetail";
+import { BarbershopHero, ProfessionalCard, ReportDialog, ServiceCard } from "@/view/components/barbershopDetail";
 import { Button } from "@/view/components/button";
 import { formatDuration, formatPhone, formatPrice } from "@/view/components/format";
 import { SectionHeader } from "@/view/components/home";
 import { Icon } from "@/view/components/icon";
 import { MainTabBar } from "@/view/components/mainTabBar";
+import { ModerationNotice } from "@/view/components/moderationNotice";
+import { SanctionDialog } from "@/view/components/sanctionDialog";
 import { ScreenState } from "@/view/components/screenState";
 import { SegmentedButton } from "@/view/components/segmentedButton";
 import { HeroSkeleton } from "@/view/components/skeleton";
+import { Snackbar } from "@/view/components/snackbar";
 import { useDesignSystem } from "@/view/components/themeProvider";
 import { Thumbnail } from "@/view/components/thumbnail";
 import { Typography } from "@/view/components/typography";
@@ -83,7 +87,24 @@ const DetalheBarbearia = () => {
             reviewCount={null}
             onBack={actions.goBack}
             onOpenMap={actions.openMap}
+            action={
+              state.headerAction === "report"
+                ? { icon: "flag", label: "Denunciar barbearia", onPress: actions.pressHeaderAction }
+                : state.headerAction === "moderate"
+                  ? { icon: "shield", label: "Moderar barbearia", onPress: actions.pressHeaderAction }
+                  : null
+            }
           />
+
+          {state.moderationNotice ? (
+            <View style={{ paddingHorizontal: spacing.lg }}>
+              <ModerationNotice
+                status={state.moderationNotice.status}
+                reason={state.moderationNotice.reason}
+                description={state.moderationNotice.description}
+              />
+            </View>
+          ) : null}
 
           {/* Trabalhos da equipe */}
           <View style={{ gap: spacing.sm }}>
@@ -199,6 +220,48 @@ const DetalheBarbearia = () => {
       ) : null}
 
       <MainTabBar active={tabs[0].active} tabs={tabs[0].tabs} onNavigate={tabs[1].navigate} />
+
+      <ReportDialog
+        visible={state.report.open}
+        barbershopName={detalhe?.barbershop.name ?? ""}
+        reasons={state.report.reasons}
+        reason={state.report.reason}
+        reasonError={state.report.reasonError}
+        showDescription={state.report.showDescription}
+        description={state.report.description}
+        descriptionError={state.report.descriptionError}
+        descriptionMaxLength={state.report.descriptionMaxLength}
+        sending={state.report.sending}
+        onSelectReason={actions.selectReportReason}
+        onChangeDescription={actions.setReportDescription}
+        onDismiss={actions.dismissReport}
+        onSubmit={actions.submitReport}
+      />
+
+      <SanctionDialog
+        visible={state.sanction.target !== null}
+        barbershopName={state.sanction.target?.name ?? ""}
+        actions={state.sanction.options}
+        action={state.sanction.action}
+        guidelines={state.sanction.guidelines}
+        guideline={state.sanction.guideline}
+        guidelineError={state.sanction.guidelineError}
+        message={state.sanction.message}
+        messageError={state.sanction.messageError}
+        messageMaxLength={state.sanction.messageMaxLength}
+        sending={state.sanction.sending}
+        onSelectAction={actions.sanction.selectAction}
+        onSelectGuideline={actions.sanction.selectGuideline}
+        onChangeMessage={actions.sanction.setMessage}
+        onDismiss={actions.sanction.dismiss}
+        onConfirm={actions.sanction.confirm}
+      />
+
+      <Snackbar
+        message={state.message}
+        onDismiss={actions.dismissMessage}
+        bottomOffset={componentSizes.tabBar.height + insets.bottom}
+      />
     </View>
   );
 };

@@ -8,6 +8,7 @@ Origem no sistema base: Material 3, Card e Top app bar. Situação: Novo. Motivo
    - **Sem foto:** ícone de loja sobre `color.action`.
    - **Base da foto:** degradê escuro (SVG `assets/images/barbearia/degrade-escuro.svg`). Sobre ele, em branco: nome (`titleLarge` 700), nota com o número de avaliações (só quando houver), endereço sublinhado (é um link: tocar abre o app de mapas, com alvo de toque de 48 dp e `accessibilityRole="link"`), horário de hoje com o selo Aberta/Fechada e telefone.
    - **Voltar:** botão redondo de 48 dp sobre a foto, com fundo `overlay.scrim` a `overlay.control-scrim` e respeitando a área segura.
+   - **Denunciar / Moderar (issue #47):** no canto direito, botão redondo igual ao Voltar. Quem não é o dono vê **Denunciar barbearia** (ícone `flag`), que abre o diálogo com o motivo em opções de escolha única (`radio.md`) e, com "Outro", o campo do relato. O administrador vê **Moderar barbearia** (ícone `shield`). Depois de denunciar, o botão some e um Snackbar confirma o envio.
 2. **ServiceCard:** contêiner `color.surface-container`, raio 16 e `elevation.card`.
    - **Esquerda:** foto do serviço de 84 dp, com raio 12. Sem foto, aparece a tesoura.
    - **Centro:** nome (até 2 linhas), duração e descrição curta (até 2 linhas).

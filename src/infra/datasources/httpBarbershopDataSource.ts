@@ -10,6 +10,7 @@ import type {
   ServiceData,
 } from "@/model/datasources/iBarbershopDataSource";
 import type { Barbershop, BarbershopForReview, ModerationStatus } from "@/model/entities/barbershop";
+import type { BarbershopReport, Guideline, SanctionAction, SanctionedBarbershop } from "@/model/entities/moderation";
 import type { IModerationDataSource, ModerationDecision } from "@/model/datasources/iModerationDataSource";
 import type { BusinessHours } from "@/model/entities/businessHours";
 import type { Professional } from "@/model/entities/professional";
@@ -26,6 +27,7 @@ type BarbershopDto = {
   avatarUrl?: string | null;
   moderationStatus?: ModerationStatus;
   rejectionReason?: string | null;
+  lastWarning?: { diretriz: Guideline; mensagem: string; em: string } | null;
 };
 
 type ProfessionalDto = {
@@ -67,6 +69,13 @@ export const toBarbershop = (dto: BarbershopDto): Barbershop => ({
   ...(dto.ownerId && { ownerId: dto.ownerId }),
   ...(dto.moderationStatus && { moderationStatus: dto.moderationStatus }),
   ...(dto.rejectionReason && { rejectionReason: dto.rejectionReason }),
+  ...(dto.lastWarning && {
+    lastWarning: {
+      guideline: dto.lastWarning.diretriz,
+      message: dto.lastWarning.mensagem,
+      issuedAt: new Date(dto.lastWarning.em),
+    },
+  }),
 });
 
 export const toProfessional = (dto: ProfessionalDto): Professional => ({
@@ -101,6 +110,18 @@ const segment = (id: string) => encodeURIComponent(id);
 
 type BarbershopForReviewDto = BarbershopDto & { ownerName?: string; ownerEmail?: string; createdAt?: string };
 
+type ReportDto = {
+  id: string;
+  motivo: Guideline;
+  descricao: string | null;
+  createdAt: string;
+  barbearia: BarbershopDto;
+  ownerName?: string;
+  ownerEmail?: string;
+  reporterEmail?: string;
+  avisosAnteriores?: number;
+};
+
 /** Também atende a fila de moderação do administrador (/barbershops/moderacao, issue #30). */
 export class HttpBarbershopDataSource implements IBarbershopDataSource, IModerationDataSource {
   constructor(private readonly http: IApiService) {}
@@ -126,6 +147,10 @@ export class HttpBarbershopDataSource implements IBarbershopDataSource, IModerat
 
   async getBarbershop(id: string): Promise<Barbershop> {
     return toBarbershop(await this.http.get<BarbershopDto>(`/barbershops/${segment(id)}`));
+  }
+
+  async reportBarbershop(barbershopId: string, guideline: Guideline, description: string | null): Promise<void> {
+    await this.http.post(`/barbershops/${segment(barbershopId)}/denunciar`, { motivo: guideline, descricao: description });
   }
 
   async listProfessionals(barbershopId: string): Promise<Professional[]> {
@@ -215,6 +240,47 @@ export class HttpBarbershopDataSource implements IBarbershopDataSource, IModerat
       await this.http.post<BarbershopDto>(`/barbershops/${segment(barbershopId)}/moderacao`, {
         decisao: decision,
         motivo: reason,
+      }),
+    );
+  }
+
+  async listReports(): Promise<BarbershopReport[]> {
+    return asList<ReportDto>(await this.http.get("/barbershops/denuncias")).map((dto) => ({
+      id: dto.id,
+      barbershop: toBarbershop(dto.barbearia),
+      guideline: dto.motivo,
+      description: dto.descricao ?? null,
+      reporterEmail: dto.reporterEmail ?? "",
+      ownerName: dto.ownerName ?? "",
+      ownerEmail: dto.ownerEmail ?? "",
+      previousWarnings: dto.avisosAnteriores ?? 0,
+      reportedAt: new Date(dto.createdAt),
+    }));
+  }
+
+  async dismissReport(reportId: string): Promise<void> {
+    await this.http.post(`/barbershops/denuncias/${segment(reportId)}/descartar`, {});
+  }
+
+  async listSanctioned(): Promise<SanctionedBarbershop[]> {
+    return asList<BarbershopForReviewDto>(await this.http.get("/barbershops/sancionadas")).map((dto) => ({
+      barbershop: toBarbershop(dto),
+      ownerName: dto.ownerName ?? "",
+      ownerEmail: dto.ownerEmail ?? "",
+    }));
+  }
+
+  async applySanction(
+    barbershopId: string,
+    action: SanctionAction,
+    guideline: Guideline | null,
+    message: string | null,
+  ): Promise<Barbershop> {
+    return toBarbershop(
+      await this.http.post<BarbershopDto>(`/barbershops/${segment(barbershopId)}/sancoes`, {
+        acao: action,
+        diretriz: guideline,
+        mensagem: message,
       }),
     );
   }

@@ -1,5 +1,6 @@
 // Topo do detalhe da barbearia: foto em largura total (cerca de 29% da altura da tela) com os
-// cantos inferiores arredondados, botão voltar redondo sobre a foto e, na base, um degradê
+// cantos inferiores arredondados, botão voltar redondo sobre a foto (e, à direita, a ação de
+// denunciar ou moderar, quando houver) e, na base, um degradê
 // escuro com nome, nota (quando houver), endereço, horário de hoje, status e telefone. Tocar no
 // endereço abre o app de mapas.
 
@@ -30,6 +31,8 @@ export type BarbershopHeroProps = {
     onBack: () => void;
     /** Toque no endereço: abre no app de mapas. */
     onOpenMap: () => void;
+    /** Botão redondo no topo direito (ex.: Denunciar barbearia, Moderar barbearia). */
+    action?: { icon: string; label: string; onPress: () => void } | null;
 };
 
 export const BarbershopHero = ({
@@ -43,6 +46,7 @@ export const BarbershopHero = ({
     reviewCount,
     onBack,
     onOpenMap,
+    action,
 }: BarbershopHeroProps) => {
     const { theme } = useDesignSystem();
     const { colors, spacing } = theme;
@@ -60,6 +64,30 @@ export const BarbershopHero = ({
             </Typography>
             {extra}
         </View>
+    );
+
+    // Botões redondos sobre a foto, no alto (voltar à esquerda, ação à direita).
+    const botaoRedondo = (icon: string, label: string, onPress: () => void, lado: { left: number } | { right: number }) => (
+        <Pressable
+            onPress={onPress}
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            hitSlop={spacing.xs}
+            style={({ pressed }) => ({
+                position: "absolute",
+                top: insets.top + spacing.sm,
+                ...lado,
+                width: componentSizes.touchTarget,
+                height: componentSizes.touchTarget,
+                borderRadius: theme.shapes.full,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: withAlpha(overlay.scrim, overlay.controlScrim),
+                opacity: pressed ? 1 - theme.state.pressed : 1,
+            })}
+        >
+            <Icon name={icon} size={spacing.xxl} color={branco} />
+        </Pressable>
     );
 
     return (
@@ -98,26 +126,8 @@ export const BarbershopHero = ({
                 style={StyleSheet.absoluteFill}
             />
 
-            <Pressable
-                onPress={onBack}
-                accessibilityRole="button"
-                accessibilityLabel="Voltar"
-                hitSlop={spacing.xs}
-                style={({ pressed }) => ({
-                    position: "absolute",
-                    top: insets.top + spacing.sm,
-                    left: spacing.lg,
-                    width: componentSizes.touchTarget,
-                    height: componentSizes.touchTarget,
-                    borderRadius: theme.shapes.full,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    backgroundColor: withAlpha(overlay.scrim, overlay.controlScrim),
-                    opacity: pressed ? 1 - theme.state.pressed : 1,
-                })}
-            >
-                <Icon name="back" size={spacing.xxl} color={branco} />
-            </Pressable>
+            {botaoRedondo("back", "Voltar", onBack, { left: spacing.lg })}
+            {action ? botaoRedondo(action.icon, action.label, action.onPress, { right: spacing.lg }) : null}
 
             <View style={{ position: "absolute", left: spacing.lg, right: spacing.lg, bottom: spacing.xl, gap: spacing.xs }}>
                 <Typography variant="titleLarge" weight="700" numberOfLines={1} accessibilityRole="header" style={{ color: branco }}>

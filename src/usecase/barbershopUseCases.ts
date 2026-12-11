@@ -1,5 +1,8 @@
 import type { IBarbershopDataSource } from "@/model/datasources/iBarbershopDataSource";
 import type { Barbershop } from "@/model/entities/barbershop";
+import { REPORT_DESCRIPTION_MAX_LENGTH, type Guideline } from "@/model/entities/moderation";
+import { ValidationError } from "@/model/errors";
+import type { IAuthSessionService } from "@/model/services/iAuthSessionService";
 import type {
   BarberProfile,
   BarberSummary,
@@ -24,7 +27,10 @@ const matches = (search: string | undefined, ...fields: (string | null)[]): bool
 const byName = (a: string, b: string) => a.localeCompare(b, "pt-BR");
 
 export class BarbershopUseCases implements IBarbershopUseCases {
-  constructor(private readonly dataSource: IBarbershopDataSource) {}
+  constructor(
+    private readonly dataSource: IBarbershopDataSource,
+    private readonly session: IAuthSessionService,
+  ) {}
 
   async listBarbershops(search?: string): Promise<Barbershop[]> {
     const barbershops = await this.dataSource.listBarbershops();
@@ -77,5 +83,26 @@ export class BarbershopUseCases implements IBarbershopUseCases {
       this.dataSource.listServices(barbershopId),
     ]);
     return { professional, barbershop, services: [...services].sort((a, b) => a.price - b.price) };
+  }
+
+  canReport(barbershop: Barbershop): boolean {
+    const sessao = this.session.getSession();
+    if (!sessao || sessao.roles.includes("admin")) return false;
+    return barbershop.ownerId !== sessao.user.id;
+  }
+
+  async reportBarbershop(barbershopId: string, guideline: Guideline | null, description: string): Promise<void> {
+    if (!guideline) throw new ValidationError<"guideline">({ guideline: "Escolha o motivo da denúncia." });
+    // O relato só existe no "Outro"; nos demais motivos o campo nem aparece.
+    const relato = guideline === "outro" ? description.trim() : "";
+    if (guideline === "outro" && !relato) {
+      throw new ValidationError<"description">({ description: "Conte o que aconteceu." });
+    }
+    if (relato.length > REPORT_DESCRIPTION_MAX_LENGTH) {
+      throw new ValidationError<"description">({
+        description: `Use no máximo ${REPORT_DESCRIPTION_MAX_LENGTH} caracteres.`,
+      });
+    }
+    await this.dataSource.reportBarbershop(barbershopId, guideline, relato || null);
   }
 }

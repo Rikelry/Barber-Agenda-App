@@ -2,6 +2,7 @@ import { describe, expect, it, jest } from "@jest/globals";
 import { renderHook, waitFor } from "@testing-library/react-native";
 
 import type { BarbershopForReview } from "@/model/entities/barbershop";
+import type { BarbershopReport } from "@/model/entities/moderation";
 import { DomainError, ValidationError } from "@/model/errors";
 import type { IModerationUseCases } from "@/usecase/iModerationUseCases";
 import { useModeracaoViewModel } from "@/viewmodel/useModeracaoViewModel";
@@ -20,11 +21,28 @@ const item = (id: string): BarbershopForReview => ({
   submittedAt: new Date(2026, 11, 7),
 });
 
+const denuncia = (id: string): BarbershopReport => ({
+  id,
+  barbershop: { ...item("b1").barbershop, moderationStatus: "aprovada" },
+  guideline: "discurso_odio",
+  description: null,
+  reporterEmail: "c@mail.com",
+  ownerName: "Zé",
+  ownerEmail: "ze@mail.com",
+  previousWarnings: 1,
+  reportedAt: new Date(2026, 11, 10),
+});
+
 const casosFalsos = (admin = true): jest.Mocked<IModerationUseCases> => ({
   canModerate: jest.fn(() => admin),
   listPending: jest.fn(async () => [item("b1"), item("b2")]),
   approve: jest.fn(async () => undefined),
   reject: jest.fn(async () => undefined),
+  listReports: jest.fn(async () => [denuncia("d1")]),
+  dismissReport: jest.fn(async () => undefined),
+  listSanctioned: jest.fn(async () => []),
+  availableSanctions: jest.fn(() => ["aviso", "bloqueio", "banimento"]),
+  applySanction: jest.fn(async () => ({ ...item("b1").barbershop, moderationStatus: "banida" })),
 });
 
 describe("useModeracaoViewModel", () => {
@@ -82,5 +100,45 @@ describe("useModeracaoViewModel", () => {
     const { result } = await renderHook(() => useModeracaoViewModel(casos));
     await waitFor(() => expect(result.current[0].status).toBe("error"));
     expect(result.current[0].errorMessage).toBe("Sem conexão com o servidor.");
+  });
+
+  it("a aba Denúncias carrega as denúncias com o rótulo do motivo", async () => {
+    const casos = casosFalsos();
+    const { result } = await renderHook(() => useModeracaoViewModel(casos));
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+    await agir(() => result.current[1].setTab("denuncias"));
+    await waitFor(() => expect(result.current[0].reports).toHaveLength(1));
+    expect(result.current[0].status).toBe("content");
+    expect(result.current[0].reports[0]!.guidelineLabel).toBe("Racismo ou discurso de ódio");
+  });
+
+  it("descartar tira a denúncia da fila", async () => {
+    const casos = casosFalsos();
+    const { result } = await renderHook(() => useModeracaoViewModel(casos));
+    await agir(() => result.current[1].setTab("denuncias"));
+    await waitFor(() => expect(result.current[0].reports).toHaveLength(1));
+    await agir(() => result.current[1].discardReport(result.current[0].reports[0]!));
+    expect(casos.dismissReport).toHaveBeenCalledWith("d1");
+    await waitFor(() => expect(result.current[0].status).toBe("empty"));
+    expect(result.current[0].message).toBe("Denúncia descartada.");
+  });
+
+  it("moderar a partir da denúncia aplica a sanção e recarrega a aba", async () => {
+    const casos = casosFalsos();
+    const { result } = await renderHook(() => useModeracaoViewModel(casos));
+    await agir(() => result.current[1].setTab("denuncias"));
+    await waitFor(() => expect(result.current[0].reports).toHaveLength(1));
+    casos.listReports.mockResolvedValueOnce([]);
+
+    await agir(() => result.current[1].moderate(result.current[0].reports[0]!.barbershop));
+    await agir(() => result.current[1].sanction.selectAction("banimento"));
+    await agir(() => result.current[1].sanction.selectGuideline("discurso_odio"));
+    await agir(() => result.current[1].sanction.setMessage("Nome racista"));
+    await agir(() => result.current[1].sanction.confirm());
+
+    expect(casos.applySanction).toHaveBeenCalledWith("b1", "banimento", "discurso_odio", "Nome racista");
+    await waitFor(() => expect(result.current[0].status).toBe("empty"));
+    expect(result.current[0].message).toBe("Barbearia b1 foi banida.");
+    expect(result.current[0].sanction.target).toBeNull();
   });
 });

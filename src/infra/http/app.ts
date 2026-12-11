@@ -14,6 +14,15 @@ import { routerAgendamento } from './routes/agendamento.routes'
 import { UsuarioController } from './controllers/UsuarioController'
 import { BarbeariaController } from './controllers/BarbeariaController'
 import { BusinessHoursController } from './controllers/BusinessHoursController'
+import { DenunciaBarbeariaController } from './controllers/DenunciaBarbeariaController'
+import { SupabaseDenunciaBarbeariaRepository } from '../datasources/SupabaseDenunciaBarbeariaRepository'
+import {
+  AplicarSancaoUseCase,
+  DenunciarBarbeariaUseCase,
+  DescartarDenunciaUseCase,
+  ListarBarbeariasSancionadasUseCase,
+  ListarDenunciasUseCase,
+} from '../../usecase/DenunciaBarbeariaUseCases'
 import { SupabaseBusinessHoursRepository } from '../datasources/SupabaseBusinessHoursRepository'
 import { CriarHorarioFuncionamentoUseCase } from '../../usecase/CriarHorarioFuncionamentoUseCase'
 import { ListarHorariosFuncionamentoUseCase } from '../../usecase/ListarHorariosFuncionamentoUseCase'
@@ -170,6 +179,16 @@ const barbeariaController = new BarbeariaController(
   atualizarBarbeariaUseCase,
   new ListarBarbeariasEmAnaliseUseCase(barbeariaRepository, usuarioRepository),
   new ModerarBarbeariaUseCase(barbeariaRepository, usuarioRepository, emailService)
+)
+
+// Issue #47 — denúncia de barbearia e sanções do admin (aviso, bloqueio, banimento).
+const denunciaBarbeariaRepository = new SupabaseDenunciaBarbeariaRepository()
+const denunciaBarbeariaController = new DenunciaBarbeariaController(
+  new DenunciarBarbeariaUseCase(barbeariaRepository, denunciaBarbeariaRepository, usuarioRepository, emailService),
+  new ListarDenunciasUseCase(barbeariaRepository, denunciaBarbeariaRepository, usuarioRepository),
+  new DescartarDenunciaUseCase(denunciaBarbeariaRepository),
+  new AplicarSancaoUseCase(barbeariaRepository, denunciaBarbeariaRepository, usuarioRepository, emailService),
+  new ListarBarbeariasSancionadasUseCase(barbeariaRepository, usuarioRepository)
 )
 
 const criarHorarioFuncionamentoUseCase = new CriarHorarioFuncionamentoUseCase(businessHoursRepository, barbeariaRepository)
@@ -351,7 +370,7 @@ const horariosDisponiveisController = new HorariosDisponiveisController(listarHo
 const apiV1 = Router()
 apiV1.use('/auth', authLimiter, routerAuth(usuarioController))
 apiV1.use('/users', routerUsers(usuarioController))
-apiV1.use('/barbershops', routerBarbershop(barbeariaController, businessHoursController))
+apiV1.use('/barbershops', routerBarbershop(barbeariaController, businessHoursController, denunciaBarbeariaController))
 apiV1.use('/barbershops/:barbershopId/professionals', routerProfissional(profissionalController))
 apiV1.use('/professionals', routerProfissionalMe(profissionalController))
 apiV1.use('/barbershops/:barbershopId/services', routerServico(servicoController))
