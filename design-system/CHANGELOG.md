@@ -170,7 +170,7 @@ Versões no formato `MAIOR.MENOR.CORREÇÃO`. Mudança grande = versão nova (ex
   - **CEP:** máscara `XXXXX-XXX` enquanto digita, só números e no máximo 8 dígitos, em Nova e Editar barbearia.
   - Novo componente **Opções de escolha única** (`radio.md`, Material 3 Radio button): linha de 48 dp, círculo `primary` quando marcado.
   - **Detalhe da barbearia:** botão redondo no canto direito da foto: **Denunciar barbearia** (`flag`) para quem não é o dono e **Moderar barbearia** (`shield`) para o administrador.
-  - **Diálogos** Denunciar barbearia (motivo e, com "Outro", o relato) e Moderar barbearia (Aviso, Bloquear, Banir ou Reativar; diretriz violada e mensagem ao dono). O conteúdo do `Dialog` passa a rolar quando não cabe na tela.
+  - **Diálogos** Denunciar barbearia (motivo e, com "Outro", o relato) e Moderar barbearia (ação Dar aviso, Bloquear, Banir ou Reativar e diretriz violada, as duas em opções de escolha única, e mensagem ao dono; a ação não usa Segmented button porque três rótulos com o ✓ não cabem na largura do diálogo). O conteúdo do `Dialog` passa a rolar quando não cabe na tela.
   - **Moderação** (antes "Barbearias em análise"): abas Novas, Denúncias e Bloqueadas. No Perfil, o item vira "Moderação" com o ícone `shield`.
   - **Aviso de moderação:** novas variantes Aviso da equipe (âmbar), Bloqueada e Banida (`errorContainer`).
   - Novos ícones: `flag`, `shield`, `warning`, `block`, `radioOn`, `radioOff`.
