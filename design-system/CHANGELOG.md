@@ -161,3 +161,19 @@ Versões no formato `MAIOR.MENOR.CORREÇÃO`. Mudança grande = versão nova (ex
   - Novo componente **Trocar de conta** (`troca-de-conta.md`): folha com as contas salvas, a em uso marcada em `secondaryContainer`, aviso de sessão expirada, remover conta e "Adicionar outra conta".
   - **Perfil:** item "Trocar de conta" na seção Conta. "Sair da conta" passa para outra conta salva, se houver.
   - **Entrada:** no modo "Adicionar outra conta", botão Fechar no topo e textos próprios. Cancelar volta para a conta atual sem mudar nada.
+
+## 0.5.6 · 11/12/26
+
+- Máscara de CEP (issue #46), denúncia de barbearia e sanções do administrador (issue #47).
+- **Responsáveis:** @jose2gabriel e assistente de IA
+- **Mudanças:**
+  - **CEP:** máscara `XXXXX-XXX` enquanto digita, só números e no máximo 8 dígitos, em Nova e Editar barbearia.
+  - Novo componente **Opções de escolha única** (`radio.md`, Material 3 Radio button): linha de 48 dp, círculo `primary` quando marcado.
+  - **Detalhe da barbearia:** botão redondo no canto direito da foto: **Denunciar barbearia** (`flag`) para quem não é o dono e **Moderar barbearia** (`shield`) para o administrador.
+  - **Diálogos** Denunciar barbearia (motivo e, com "Outro", o relato) e Moderar barbearia (ação Dar aviso, Bloquear, Banir ou Reativar e diretriz violada, as duas em opções de escolha única, e mensagem ao dono; a ação não usa Segmented button porque três rótulos com o ✓ não cabem na largura do diálogo). O conteúdo do `Dialog` passa a rolar quando não cabe na tela.
+  - **Moderação** (antes "Barbearias em análise"): abas Novas, Denúncias e Bloqueadas. No Perfil, o item vira "Moderação" com o ícone `shield`.
+  - **Aviso de moderação:** novas variantes Aviso da equipe (âmbar), Bloqueada e Banida (`errorContainer`).
+  - Novos ícones: `flag`, `shield`, `warning`, `block`, `radioOn`, `radioOff`.
+  - **Detalhe da barbearia:** quando ela não está aprovada (só o dono e o administrador chegam nela), o Aviso de moderação aparece abaixo da foto; o administrador vê um texto próprio (`description`).
+  - **Editar barbearia banida:** só leitura, com campos e foto desabilitados e sem "Salvar alterações".
+

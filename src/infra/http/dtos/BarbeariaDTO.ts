@@ -21,7 +21,7 @@ export interface BarbeariaResponseDTO {
   phone: string
   ownerId: string
   avatarUrl?: string | null
-  moderationStatus?: 'pendente' | 'aprovada' | 'rejeitada'
+  moderationStatus?: 'pendente' | 'aprovada' | 'rejeitada' | 'bloqueada' | 'banida'
   rejectionReason?: string | null
   createdAt: string
   updatedAt: string

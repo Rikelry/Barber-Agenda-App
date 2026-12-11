@@ -1,8 +1,9 @@
 // Diálogo básico do Material 3 (dialog.md): título, texto de apoio, conteúdo opcional (ex.: um
-// campo) e as ações alinhadas à direita. Tocar fora ou voltar fecha.
+// campo) e as ações alinhadas à direita. Tocar fora ou voltar fecha. O conteúdo rola quando não
+// cabe (telas pequenas ou teclado aberto); título e ações ficam sempre visíveis.
 
 import type { ReactNode } from "react";
-import { KeyboardAvoidingView, Modal, Pressable, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, View } from "react-native";
 
 import { useDesignSystem } from "@/view/components/themeProvider";
 import { Typography } from "@/view/components/typography";
@@ -36,7 +37,13 @@ export const Dialog = ({ visible, title, supportingText, onDismiss, children, ac
                 />
                 <View
                     accessibilityViewIsModal
-                    style={{ gap: spacing.lg, padding: spacing.xxl, borderRadius: theme.shapes.extraLarge, backgroundColor: colors.surfaceContainerHigh }}
+                    style={{
+                        maxHeight: "100%",
+                        gap: spacing.lg,
+                        padding: spacing.xxl,
+                        borderRadius: theme.shapes.extraLarge,
+                        backgroundColor: colors.surfaceContainerHigh,
+                    }}
                 >
                     <Typography variant="headlineSmall" accessibilityRole="header">
                         {title}
@@ -46,7 +53,11 @@ export const Dialog = ({ visible, title, supportingText, onDismiss, children, ac
                             {supportingText}
                         </Typography>
                     ) : null}
-                    {children}
+                    {children ? (
+                        <ScrollView style={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled">
+                            {children}
+                        </ScrollView>
+                    ) : null}
                     <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: spacing.sm }}>{actions}</View>
                 </View>
             </KeyboardAvoidingView>

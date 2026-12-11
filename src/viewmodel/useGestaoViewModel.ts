@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from "react";
 
 import { agendaUseCases, ownerUseCases } from "@/di/container";
 import type { Barbershop } from "@/model/entities/barbershop";
+import { moderationNoticeOf, type ModerationNoticeInfo } from "@/model/entities/moderation";
 import { DomainError } from "@/model/errors";
 import type { IAgendaUseCases } from "@/usecase/iAgendaUseCases";
 import type { IOwnerUseCases } from "@/usecase/iOwnerUseCases";
@@ -18,7 +19,8 @@ export type GestaoState = {
   barbershopsError: string | null;
   agenda: AgendaState;
   /** Barbearia escolhida em análise ou recusada (issue #30); null quando aprovada. */
-  moderation: { status: "pendente" | "rejeitada"; reason: string | null } | null;
+  /** Situação da barbearia na moderação ou o último aviso da equipe (issues #30 e #47). */
+  moderation: ModerationNoticeInfo | null;
 };
 
 export type GestaoActions = AgendaActions & {
@@ -74,10 +76,7 @@ export function useGestaoViewModel(
   );
   const [agendaState, agendaActions] = useAgendaViewModel(escopo, agenda);
   const escolhida = barbershops.find((b) => b.id === selectedBarbershopId);
-  const moderation =
-    escolhida?.moderationStatus === "pendente" || escolhida?.moderationStatus === "rejeitada"
-      ? { status: escolhida.moderationStatus, reason: escolhida.rejectionReason ?? null }
-      : null;
+  const moderation = escolhida ? moderationNoticeOf(escolhida) : null;
 
   return [
     { barbershopsStatus, barbershops, selectedBarbershopId, barbershopsError, agenda: agendaState, moderation },

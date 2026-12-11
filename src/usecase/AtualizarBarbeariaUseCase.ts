@@ -23,6 +23,10 @@ export class AtualizarBarbeariaUseCase implements IAtualizarBarbeariaUseCase {
       throw new AppError('Você não tem permissão para acessar este recurso.', 403, 'FORBIDDEN')
     }
 
+    if (barbearia.moderationStatus === 'banida') {
+      throw new AppError('Esta barbearia foi banida e não pode mais ser editada.', 403, 'BARBERSHOP_BANNED')
+    }
+
     const payload: Partial<Pick<Barbearia, 'name' | 'address' | 'phone' | 'avatarUrl'>> = {}
 
     if (dados.name !== undefined) payload.name = dados.name

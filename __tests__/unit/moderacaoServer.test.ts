@@ -36,6 +36,7 @@ const montar = (atual: Barbearia | null) => {
     criar: jest.fn(async () => barbearia("pendente")),
     atualizar: jest.fn(async () => atual),
     listarPorStatus: jest.fn(async () => (atual ? [atual] : [])),
+    listarPorOwnerId: jest.fn(async () => []),
     moderar: jest.fn(async (_id: string, d: { status: Barbearia["moderationStatus"] }) => barbearia(d.status)),
   } as unknown as jest.Mocked<IBarbeariaRepository>;
   const usuarios = {

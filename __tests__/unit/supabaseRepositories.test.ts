@@ -302,9 +302,34 @@ describe("SupabaseBarbeariaRepository", () => {
     moderationStatus: "aprovada",
     reviewedAt: null,
     rejectionReason: null,
+    lastWarning: null,
     createdAt: "2026-01-01T00:00:00Z",
     updatedAt: "2026-01-02T00:00:00Z",
   };
+
+  it("registra o aviso e devolve a barbearia com o último aviso (issue #47)", async () => {
+    fila(
+      ok(
+        linha({
+          last_warning_guideline: "fraude",
+          last_warning_message: "Endereço falso",
+          last_warned_at: "2026-12-11T10:00:00Z",
+        }),
+      ),
+    );
+    const barbearia = await new SupabaseBarbeariaRepository().registrarAviso("b1", {
+      diretriz: "fraude",
+      mensagem: "Endereço falso",
+      em: "2026-12-11T10:00:00Z",
+    });
+
+    expect(barbearia.lastWarning).toEqual({ diretriz: "fraude", mensagem: "Endereço falso", em: "2026-12-11T10:00:00Z" });
+    expect(payloadDe("update")).toMatchObject({
+      last_warning_guideline: "fraude",
+      last_warning_message: "Endereço falso",
+      last_warned_at: "2026-12-11T10:00:00Z",
+    });
+  });
 
   it("cria a barbearia com avatar", async () => {
     fila(ok(linha({ avatar_url: "http://foto" })));

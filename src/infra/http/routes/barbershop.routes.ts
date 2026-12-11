@@ -2,14 +2,22 @@
 import { Router } from 'express'
 import { BarbeariaController } from '../controllers/BarbeariaController'
 import { BusinessHoursController } from '../controllers/BusinessHoursController'
+import { DenunciaBarbeariaController } from '../controllers/DenunciaBarbeariaController'
 import { validate } from '../middlewares/validate'
 import { autenticar, autorizar } from '../middlewares/autenticar'
-import { criarBarbeariaSchema, atualizarBarbeariaSchema, moderarBarbeariaSchema } from '../schemas/BarbeariaSchema'
+import {
+  criarBarbeariaSchema,
+  atualizarBarbeariaSchema,
+  moderarBarbeariaSchema,
+  denunciarBarbeariaSchema,
+  aplicarSancaoSchema,
+} from '../schemas/BarbeariaSchema'
 import { CriarHorarioSchema } from '../schemas/BusinessHoursSchema'
 
 export function routerBarbershop(
   controller: BarbeariaController,
-  businessHoursController: BusinessHoursController
+  businessHoursController: BusinessHoursController,
+  denunciaController?: DenunciaBarbeariaController
 ) {
   const router = Router()
 
@@ -28,6 +36,25 @@ export function routerBarbershop(
   router.post('/:id/moderacao', autenticar, autorizar('admin'), validate(moderarBarbeariaSchema), (req, res, next) =>
     controller.moderar(req, res, next)
   )
+
+  // Issue #47 — denúncias e sanções. Também antes de '/:id'.
+  if (denunciaController) {
+    router.get('/denuncias', autenticar, autorizar('admin'), (req, res, next) =>
+      denunciaController.listarDenuncias(req, res, next)
+    )
+    router.post('/denuncias/:denunciaId/descartar', autenticar, autorizar('admin'), (req, res, next) =>
+      denunciaController.descartar(req, res, next)
+    )
+    router.get('/sancionadas', autenticar, autorizar('admin'), (req, res, next) =>
+      denunciaController.listarSancionadas(req, res, next)
+    )
+    router.post('/:id/denunciar', autenticar, validate(denunciarBarbeariaSchema), (req, res, next) =>
+      denunciaController.denunciar(req, res, next)
+    )
+    router.post('/:id/sancoes', autenticar, autorizar('admin'), validate(aplicarSancaoSchema), (req, res, next) =>
+      denunciaController.aplicarSancao(req, res, next)
+    )
+  }
 
   // RF032 — Detalhes de uma barbearia
   router.get('/:id', autenticar, (req, res, next) => controller.buscarPorId(req, res, next))

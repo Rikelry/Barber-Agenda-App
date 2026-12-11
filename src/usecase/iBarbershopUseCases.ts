@@ -1,5 +1,6 @@
 import type { Barbershop } from "@/model/entities/barbershop";
 import type { BusinessHours } from "@/model/entities/businessHours";
+import type { Guideline } from "@/model/entities/moderation";
 import type { Professional } from "@/model/entities/professional";
 import type { Service } from "@/model/entities/service";
 
@@ -32,4 +33,11 @@ export interface IBarbershopUseCases {
   /** Barbeiros de todas as barbearias, filtrados por nome, especialidade ou barbearia. */
   listBarbers(search?: string): Promise<BarberSummary[]>;
   getBarberProfile(barbershopId: string, professionalId: string): Promise<BarberProfile>;
+  /**
+   * Denunciar (issue #47) aparece para quem está logado e não é o dono da barbearia. O
+   * administrador não denuncia: ele aplica a sanção direto.
+   */
+  canReport(barbershop: Barbershop): boolean;
+  /** O motivo é obrigatório; com "outro", o relato também. */
+  reportBarbershop(barbershopId: string, guideline: Guideline | null, description: string): Promise<void>;
 }

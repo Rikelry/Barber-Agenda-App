@@ -53,6 +53,19 @@ export const maskPhone = (value: string): string => {
     return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
 };
 
+/** Tamanho de "01311-000", o CEP mascarado. */
+export const CEP_MASK_MAX_LENGTH = 9;
+
+/**
+ * Máscara do CEP enquanto a pessoa digita: "01311" → "01311", "013110" → "01311-0",
+ * "01311000" → "01311-000". Fica só com dígitos (letras digitadas ou coladas somem) e corta
+ * no 8º; o hífen só aparece a partir do 6º dígito, então apagar não deixa "-" sobrando.
+ */
+export const maskCep = (value: string): string => {
+    const d = value.replace(/\D/g, "").slice(0, 8);
+    return d.length <= 5 ? d : `${d.slice(0, 5)}-${d.slice(5)}`;
+};
+
 const MESES_CURTOS = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 const DIAS_CURTOS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 

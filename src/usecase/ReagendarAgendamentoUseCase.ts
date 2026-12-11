@@ -9,6 +9,7 @@ import { IBusinessHoursRepository } from '../model/datasources/IBusinessHoursRep
 import { IVerificarBloqueioUseCase } from './IVerificarBloqueioUseCase'
 import { IBarbeariaRepository } from '../model/datasources/IBarbeariaRepository'
 import { AppError } from '../infra/errors/AppError'
+import { garantirBarbeariaAprovada } from './ModeracaoBarbeariaUseCases'
 import { somarMinutos, dataNoPassado, diaDaSemana, instanteDaAgenda } from '../infra/utils/dateUtils'
 
 /**
@@ -53,6 +54,9 @@ export class ReagendarAgendamentoUseCase implements IReagendarAgendamentoUseCase
     if (agendamento.status !== 'pendente' && agendamento.status !== 'agendado') {
         throw new AppError('Só é possível reagendar um agendamento pendente ou aprovado.', 400, 'INVALID_STATUS')
     }
+
+    // Bloqueada (ou fora do app): os horários já marcados continuam, mas não muda para outro (issue #47).
+    await garantirBarbeariaAprovada(this.barbeariaRepository, agendamento.barbershopId)
 
     if (dataNoPassado(dados.date)) {
       throw new AppError('Data ou horário inválido.', 400, 'INVALID_DATE')

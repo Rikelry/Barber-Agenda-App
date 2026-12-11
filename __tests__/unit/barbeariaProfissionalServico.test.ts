@@ -112,6 +112,7 @@ const criarBarbeariaRepo = (): jest.Mocked<IBarbeariaRepository> =>
     buscarPorOwnerId: jest.fn(),
     existePorOwnerId: jest.fn(),
     listar: jest.fn<() => Promise<Barbearia[]>>(),
+    listarPorOwnerId: jest.fn<(ownerId: string) => Promise<Barbearia[]>>(async () => []),
     buscarPorId: jest.fn<(id: string) => Promise<Barbearia | null>>(),
     atualizar: jest.fn<(id: string, dados: Parameters<IBarbeariaRepository["atualizar"]>[1]) => Promise<Barbearia>>(),
   }) as unknown as jest.Mocked<IBarbeariaRepository>;
