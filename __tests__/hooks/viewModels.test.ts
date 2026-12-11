@@ -2,8 +2,10 @@ import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 
 import type { Barbershop } from "@/model/entities/barbershop";
+import { ValidationError } from "@/model/errors";
 import type { Professional } from "@/model/entities/professional";
 import type { IBarbershopUseCases } from "@/usecase/iBarbershopUseCases";
+import type { IModerationUseCases } from "@/usecase/iModerationUseCases";
 import { useBarbeirosViewModel } from "@/viewmodel/useBarbeirosViewModel";
 import { useDetalheBarbeariaViewModel } from "@/viewmodel/useDetalheBarbeariaViewModel";
 import { usePerfilBarbeiroViewModel } from "@/viewmodel/usePerfilBarbeiroViewModel";
@@ -18,6 +20,7 @@ jest.mock("expo-router", () => ({
 jest.mock("@/di/container", () => ({
   barbershopUseCases: {},
   mapsService: { openAddress: async () => undefined },
+  moderationUseCases: { canModerate: () => false },
   // Portfólio vazio: as telas só não mostram as fotos.
   portfolioUseCases: { listByBarbershop: async () => [], listByProfessional: async () => [], listInspirations: async () => [] },
 }));
@@ -38,7 +41,16 @@ const casosFalsos = (): jest.Mocked<IBarbershopUseCases> => ({
   getBarbershopDetail: jest.fn(async () => ({ barbershop: BARBEARIA, services: [], professionals: [BARBEIRO], hoursToday: null, openNow: false })),
   listBarbers: jest.fn(async () => [{ professional: BARBEIRO, barbershop: BARBEARIA }]),
   getBarberProfile: jest.fn(async () => ({ professional: BARBEIRO, barbershop: BARBEARIA, services: [] })),
+  canReport: jest.fn(() => true),
+  reportBarbershop: jest.fn(async () => undefined),
 });
+
+const moderacaoFalsa = (admin: boolean): jest.Mocked<IModerationUseCases> =>
+  ({
+    canModerate: jest.fn(() => admin),
+    availableSanctions: jest.fn(() => ["aviso", "bloqueio", "banimento"]),
+    applySanction: jest.fn(async () => ({ ...BARBEARIA, moderationStatus: "bloqueada" })),
+  }) as unknown as jest.Mocked<IModerationUseCases>;
 
 beforeEach(() => {
   mockPush.mockClear();
@@ -145,3 +157,113 @@ describe("usePerfilBarbeiroViewModel", () => {
     expect(casos.getBarberProfile).not.toHaveBeenCalled();
   });
 });
+
+describe("useDetalheBarbeariaViewModel — denúncia e moderação (issue #47)", () => {
+  const portfolio = { listByBarbershop: async () => [] } as unknown as Parameters<typeof useDetalheBarbeariaViewModel>[1];
+  const mapas = { openAddress: async () => undefined };
+
+  it("quem pode denunciar vê Denunciar; o dono não vê nada no topo", async () => {
+    mockParams = { id: "b1" };
+    const casos = casosFalsos();
+    const moderacao = moderacaoFalsa(false);
+    const { result } = await renderHook(() => useDetalheBarbeariaViewModel(casos, portfolio, mapas, moderacao));
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+    expect(result.current[0].headerAction).toBe("report");
+
+    casos.canReport.mockReturnValue(false);
+    const dono = await renderHook(() => useDetalheBarbeariaViewModel(casos, portfolio, mapas, moderacao));
+    await waitFor(() => expect(dono.result.current[0].status).toBe("content"));
+    expect(dono.result.current[0].headerAction).toBeNull();
+  });
+
+  it("o campo de relato só aparece com Outro; enviar fecha, avisa e esconde o Denunciar", async () => {
+    mockParams = { id: "b1" };
+    const casos = casosFalsos();
+    const moderacao = moderacaoFalsa(false);
+    const { result } = await renderHook(() => useDetalheBarbeariaViewModel(casos, portfolio, mapas, moderacao));
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+
+    await act(async () => result.current[1].pressHeaderAction());
+    expect(result.current[0].report.open).toBe(true);
+    await act(async () => result.current[1].selectReportReason("assedio"));
+    expect(result.current[0].report.showDescription).toBe(false);
+    await act(async () => result.current[1].selectReportReason("outro"));
+    expect(result.current[0].report.showDescription).toBe(true);
+    await act(async () => result.current[1].setReportDescription("Me ameaçaram"));
+
+    await act(async () => result.current[1].submitReport());
+    expect(casos.reportBarbershop).toHaveBeenCalledWith("b1", "outro", "Me ameaçaram");
+    await waitFor(() => expect(result.current[0].report.open).toBe(false));
+    expect(result.current[0].message).toBe("Denúncia enviada. A equipe do Barber Agenda vai analisar. Obrigado por avisar.");
+    expect(result.current[0].headerAction).toBeNull();
+  });
+
+  it("erro de validação fica no diálogo, que continua aberto", async () => {
+    mockParams = { id: "b1" };
+    const casos = casosFalsos();
+    casos.reportBarbershop.mockRejectedValueOnce(new ValidationError({ description: "Conte o que aconteceu." }));
+    const moderacao = moderacaoFalsa(false);
+    const { result } = await renderHook(() => useDetalheBarbeariaViewModel(casos, portfolio, mapas, moderacao));
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+    await act(async () => result.current[1].pressHeaderAction());
+    await act(async () => result.current[1].selectReportReason("outro"));
+    await act(async () => result.current[1].submitReport());
+    await waitFor(() => expect(result.current[0].report.descriptionError).toBe("Conte o que aconteceu."));
+    expect(result.current[0].report.open).toBe(true);
+    expect(result.current[0].report.sending).toBe(false);
+  });
+
+  it("o administrador vê Moderar e, ao bloquear, a situação da barbearia muda na tela", async () => {
+    mockParams = { id: "b1" };
+    const casos = casosFalsos();
+    const moderacao = moderacaoFalsa(true);
+    const { result } = await renderHook(() => useDetalheBarbeariaViewModel(casos, portfolio, mapas, moderacao));
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+    expect(result.current[0].headerAction).toBe("moderate");
+
+    await act(async () => result.current[1].pressHeaderAction());
+    expect(result.current[0].sanction.target).toEqual({ id: "b1", name: "Central" });
+    expect(result.current[0].sanction.action).toBe("aviso");
+    await act(async () => result.current[1].sanction.selectAction("bloqueio"));
+    await act(async () => result.current[1].sanction.selectGuideline("fraude"));
+    await act(async () => result.current[1].sanction.setMessage("Endereço falso"));
+    await act(async () => result.current[1].sanction.confirm());
+
+    expect(moderacao.applySanction).toHaveBeenCalledWith("b1", "bloqueio", "fraude", "Endereço falso");
+    await waitFor(() => expect(result.current[0].sanction.target).toBeNull());
+    expect(result.current[0].message).toBe("Central foi bloqueada.");
+    expect(result.current[0].detail?.barbershop.moderationStatus).toBe("bloqueada");
+  });
+
+  it("barbearia bloqueada mostra a situação: o admin com texto próprio, o dono com o padrão", async () => {
+    mockParams = { id: "b1" };
+    const casos = casosFalsos();
+    casos.canReport.mockReturnValue(false);
+    const bloqueada = { ...BARBEARIA, moderationStatus: "bloqueada" as const, rejectionReason: "Barbearia falsa ou fraude. X" };
+    casos.getBarbershopDetail.mockResolvedValue({ barbershop: bloqueada, services: [], professionals: [], hoursToday: null, openNow: false });
+
+    const comoAdmin = moderacaoFalsa(true);
+    const comoDono = moderacaoFalsa(false);
+    const admin = await renderHook(() => useDetalheBarbeariaViewModel(casos, portfolio, mapas, comoAdmin));
+    await waitFor(() => expect(admin.result.current[0].status).toBe("content"));
+    expect(admin.result.current[0].moderationNotice).toEqual({
+      status: "bloqueada",
+      reason: "Barbearia falsa ou fraude. X",
+      description: expect.stringContaining("escudo"),
+    });
+
+    const dono = await renderHook(() => useDetalheBarbeariaViewModel(casos, portfolio, mapas, comoDono));
+    await waitFor(() => expect(dono.result.current[0].status).toBe("content"));
+    expect(dono.result.current[0].moderationNotice).toMatchObject({ status: "bloqueada", description: undefined });
+  });
+
+  it("aprovada não mostra aviso de situação", async () => {
+    mockParams = { id: "b1" };
+    const casos = casosFalsos();
+    const moderacao = moderacaoFalsa(false);
+    const { result } = await renderHook(() => useDetalheBarbeariaViewModel(casos, portfolio, mapas, moderacao));
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+    expect(result.current[0].moderationNotice).toBeNull();
+  });
+});
+

@@ -8,6 +8,7 @@ import type { IImagePickerService } from "@/model/services/iImagePickerService";
 import type { BarbershopField, BarbershopForm, IOwnerUseCases } from "@/usecase/iOwnerUseCases";
 import { FORM_BARBEARIA_VAZIO } from "@/viewmodel/useNovaBarbeariaViewModel";
 import { BARBERSHOP_NAME_MAX_LENGTH, type Barbershop } from "@/model/entities/barbershop";
+import { moderationNoticeOf, type ModerationNoticeInfo } from "@/model/entities/moderation";
 
 export type EditarBarbeariaStatus = "loading" | "error" | "content";
 
@@ -22,7 +23,10 @@ export type EditarBarbeariaState = {
   /** Limite de caracteres do nome da barbearia (o campo não deixa passar e mostra o contador). */
   barbershopNameMaxLength: number;
   /** Em análise ou recusada (issue #30); null quando aprovada. */
-  moderation: { status: "pendente" | "rejeitada"; reason: string | null } | null;
+  /** Situação da barbearia na moderação ou o último aviso da equipe (issues #30 e #47). */
+  moderation: ModerationNoticeInfo | null;
+  /** Banida (issue #47): o dono só vê os dados, sem editar nem salvar. */
+  readOnly: boolean;
 };
 
 export type EditarBarbeariaActions = {
@@ -41,10 +45,7 @@ const formatarTelefone = (telefone: string) => {
   return telefone;
 };
 
-const moderacaoDe = (b: Barbershop): EditarBarbeariaState["moderation"] =>
-  b.moderationStatus === "pendente" || b.moderationStatus === "rejeitada"
-    ? { status: b.moderationStatus, reason: b.rejectionReason ?? null }
-    : null;
+const moderacaoDe = (b: Barbershop): EditarBarbeariaState["moderation"] => moderationNoticeOf(b);
 
 export function useEditarBarbeariaViewModel(
   useCases: IOwnerUseCases = ownerUseCases,
@@ -81,8 +82,10 @@ export function useEditarBarbeariaViewModel(
     carregar();
   }, [carregar]);
 
+  const readOnly = moderation?.status === "banida";
+
   const save = () => {
-    if (saving) return;
+    if (saving || readOnly) return;
     setSaving(true);
     setSuccessMessage(null);
     setErrorMessage(null);
@@ -118,6 +121,7 @@ export function useEditarBarbeariaViewModel(
       errorMessage,
       barbershopNameMaxLength: BARBERSHOP_NAME_MAX_LENGTH,
       moderation,
+      readOnly,
     },
     {
       setField: (field, value) => {
@@ -126,6 +130,7 @@ export function useEditarBarbeariaViewModel(
         setSuccessMessage(null);
       },
       pickLogo: () => {
+        if (readOnly) return;
         picker.pickImage().then((foto) => foto && setLogo(foto), () => undefined);
       },
       save,

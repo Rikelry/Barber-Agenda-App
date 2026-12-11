@@ -48,9 +48,11 @@ const EditarBarbearia = () => {
                   {state.successMessage}
                 </Typography>
               ) : null}
-              <Button variant="filled" size="medium" fullWidth onPress={actions.save} disabled={state.saving}>
-                {state.saving ? "Salvando..." : "Salvar alterações"}
-              </Button>
+              {state.readOnly ? null : (
+                <Button variant="filled" size="medium" fullWidth onPress={actions.save} disabled={state.saving}>
+                  {state.saving ? "Salvando..." : "Salvar alterações"}
+                </Button>
+              )}
             </>
           }
         >
@@ -61,14 +63,16 @@ const EditarBarbearia = () => {
             uri={state.logoUri}
             label="Foto da barbearia"
             onPick={actions.pickLogo}
+            disabled={state.readOnly}
             title={state.form.name.trim()}
-            subtitle="Toque na foto para trocar"
+            subtitle={state.readOnly ? undefined : "Toque na foto para trocar"}
           />
           <BarbershopFields
             values={state.form}
             errors={state.fieldErrors}
             onChange={actions.setField}
             nameMaxLength={state.barbershopNameMaxLength}
+            disabled={state.readOnly}
             full
           />
         </FormScreen>

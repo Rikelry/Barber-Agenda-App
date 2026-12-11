@@ -25,3 +25,32 @@ export const moderarBarbeariaSchema = z
     message: 'Informe o motivo da recusa.',
     path: ['motivo'],
   })
+
+const diretriz = z.enum(['conteudo_improprio', 'nome_ofensivo', 'discurso_odio', 'assedio', 'fraude', 'outro'])
+
+// Denúncia (issue #47): com o motivo "outro", o relato é obrigatório.
+export const denunciarBarbeariaSchema = z
+  .object({
+    motivo: diretriz,
+    descricao: z.string().trim().max(300, 'Relato com no máximo 300 caracteres.').optional().nullable(),
+  })
+  .refine((d) => d.motivo !== 'outro' || Boolean(d.descricao), {
+    message: 'Conte o que aconteceu.',
+    path: ['descricao'],
+  })
+
+// Sanção do admin: aviso, bloqueio e banimento pedem a diretriz e a mensagem ao dono.
+export const aplicarSancaoSchema = z
+  .object({
+    acao: z.enum(['aviso', 'bloqueio', 'banimento', 'reativacao']),
+    diretriz: diretriz.optional().nullable(),
+    mensagem: z.string().trim().max(300, 'Mensagem com no máximo 300 caracteres.').optional().nullable(),
+  })
+  .refine((d) => d.acao === 'reativacao' || Boolean(d.diretriz), {
+    message: 'Escolha a diretriz violada.',
+    path: ['diretriz'],
+  })
+  .refine((d) => d.acao === 'reativacao' || Boolean(d.mensagem), {
+    message: 'Escreva a mensagem para o dono.',
+    path: ['mensagem'],
+  })

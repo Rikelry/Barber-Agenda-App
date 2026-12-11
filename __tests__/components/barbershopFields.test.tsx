@@ -55,6 +55,20 @@ describe("BarbershopFields", () => {
     expect(aoMudar).toHaveBeenCalledWith("phone", "(11) 99999-0000");
   });
 
+  it("o CEP sai mascarado, só com números e no máximo 8 dígitos (issue #46)", async () => {
+    const aoMudar = jest.fn();
+    await comTema(
+      <BarbershopFields values={{ ...VAZIO, cep: "01311000" }} errors={{}} onChange={aoMudar} />,
+    );
+
+    const cep = screen.getByLabelText("CEP");
+    expect(cep.props.value).toBe("01311-000");
+    expect(cep.props.maxLength).toBe(9);
+
+    await fireEvent.changeText(cep, "abc013110009");
+    expect(aoMudar).toHaveBeenCalledWith("cep", "01311-000");
+  });
+
   it("mostra a mensagem de erro do campo", async () => {
     await comTema(
       <BarbershopFields

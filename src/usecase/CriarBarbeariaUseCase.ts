@@ -5,6 +5,7 @@ import { CriarBarbeariaDTO, BarbeariaResponseDTO } from '../infra/http/dtos/Barb
 import { IUsuarioRepository } from '../model/datasources/IUsuarioRepository'
 import { IEmailService } from '../model/services/IEmailService'
 import { avisarBarbeariaParaAnalise } from './ModeracaoBarbeariaUseCases'
+import { AppError } from '../infra/errors/AppError'
 
 /**
  * RF031 — Criação de barbearia.
@@ -14,6 +15,8 @@ import { avisarBarbeariaParaAnalise } from './ModeracaoBarbeariaUseCases'
  *
  * Issue #30: a barbearia nasce "pendente" (padrão do banco) e o suporte é avisado por e-mail.
  * O usuário já vira owner para configurar serviços, horários e equipe enquanto espera.
+ *
+ * Issue #47: quem teve uma barbearia banida não cadastra outra.
  */
 export class CriarBarbeariaUseCase implements ICriarBarbeariaUseCase {
   constructor(
@@ -23,6 +26,15 @@ export class CriarBarbeariaUseCase implements ICriarBarbeariaUseCase {
   ) {}
 
   async executar(dados: CriarBarbeariaDTO): Promise<BarbeariaResponseDTO> {
+    const minhas = await this.barbeariaRepository.listarPorOwnerId(dados.ownerId)
+    if (minhas.some((b) => b.moderationStatus === 'banida')) {
+      throw new AppError(
+        'Você teve uma barbearia banida por violar as diretrizes e não pode cadastrar outra.',
+        403,
+        'OWNER_BANNED'
+      )
+    }
+
     const barbeariaCriada = await this.barbeariaRepository.criar({
       name: dados.name,
       address: dados.address,

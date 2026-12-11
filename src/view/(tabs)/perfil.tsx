@@ -119,13 +119,13 @@ const Perfil = () => {
               </ProfileSection>
             ) : null}
 
-            {/* Administração: moderação de barbearias novas (issue #30) */}
+            {/* Administração: barbearias novas (issue #30), denúncias e sanções (issue #47) */}
             {state.isAdmin ? (
               <ProfileSection title="Administração">
                 <ProfileMenuItem
-                  icon="checkCircle"
-                  title="Barbearias em análise"
-                  description="Aprove ou recuse barbearias novas"
+                  icon="shield"
+                  title="Moderação"
+                  description="Barbearias novas, denúncias e bloqueios"
                   onPress={actions.openModeration}
                 />
               </ProfileSection>

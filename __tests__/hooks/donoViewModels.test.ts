@@ -92,6 +92,24 @@ describe("telas do dono", () => {
     expect(result.current[0].logoUri).toBe("https://cdn/x.png");
   });
 
+  it("barbearia banida fica só leitura: não salva nem troca a foto (issue #47)", async () => {
+    mockParams = { id: "b1" };
+    const dono = donoFalso();
+    dono.getBarbershopForm.mockResolvedValueOnce({
+      barbershop: { ...BARBEARIA, moderationStatus: "banida", rejectionReason: "Racismo ou discurso de ódio. Nome ofensivo" },
+      form: { name: "Matriz", phone: "11955554444", cep: "", street: "Rua A", number: "1", complement: "", neighborhood: "Centro", city: "", state: "" },
+    });
+    const picker = seletor();
+    const { result } = await renderHook(() => useEditarBarbeariaViewModel(dono, picker));
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+    expect(result.current[0].readOnly).toBe(true);
+    expect(result.current[0].moderation).toEqual({ status: "banida", reason: "Racismo ou discurso de ódio. Nome ofensivo" });
+    await agir(() => result.current[1].save());
+    await agir(() => result.current[1].pickLogo());
+    expect(dono.updateBarbershop).not.toHaveBeenCalled();
+    expect(picker.pickImage).not.toHaveBeenCalled();
+  });
+
   it("horários: máscara HH:mm, erro por dia e salvar", async () => {
     expect(mascararHora("0930")).toBe("09:30");
     expect(mascararHora("9")).toBe("9");

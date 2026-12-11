@@ -1,6 +1,6 @@
 // @servidor — servidor Express. Não é código do MVVM do app e não está sujeito às suas regras.
 import { supabase } from '../database/supabase'
-import { Barbearia, StatusModeracao } from '../../model/entities/Barbearia'
+import { AvisoBarbearia, Barbearia, StatusModeracao } from '../../model/entities/Barbearia'
 import { DecisaoModeracao, IBarbeariaRepository } from '../../model/datasources/IBarbeariaRepository'
 
 function mapRowParaBarbearia(row: any): Barbearia {
@@ -14,6 +14,9 @@ function mapRowParaBarbearia(row: any): Barbearia {
     moderationStatus: row.moderation_status ?? 'aprovada',
     reviewedAt: row.reviewed_at ?? null,
     rejectionReason: row.rejection_reason ?? null,
+    lastWarning: row.last_warned_at
+      ? { diretriz: row.last_warning_guideline, mensagem: row.last_warning_message ?? '', em: row.last_warned_at }
+      : null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }
@@ -112,6 +115,23 @@ export class SupabaseBarbeariaRepository implements IBarbeariaRepository {
       .single()
 
     if (error) throw new Error(`Erro ao moderar barbearia: ${error.message}`)
+    return mapRowParaBarbearia(data)
+  }
+
+  async registrarAviso(id: string, aviso: AvisoBarbearia): Promise<Barbearia> {
+    const { data, error } = await supabase
+      .from('barbershops')
+      .update({
+        last_warning_guideline: aviso.diretriz,
+        last_warning_message: aviso.mensagem,
+        last_warned_at: aviso.em,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', id)
+      .select('*')
+      .single()
+
+    if (error) throw new Error(`Erro ao registrar aviso da barbearia: ${error.message}`)
     return mapRowParaBarbearia(data)
   }
 

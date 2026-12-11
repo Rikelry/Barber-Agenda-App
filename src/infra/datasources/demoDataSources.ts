@@ -11,6 +11,7 @@ import type {
 } from "@/model/datasources/iProfessionalDataSource";
 import type { AgendaAppointment } from "@/model/entities/agendaAppointment";
 import type { Barbershop, BarbershopForReview } from "@/model/entities/barbershop";
+import type { BarbershopReport, Guideline, SanctionAction, SanctionedBarbershop } from "@/model/entities/moderation";
 import type { BusinessHours } from "@/model/entities/businessHours";
 import type { IAuthDataSource } from "@/model/datasources/iAuthDataSource";
 import type { BarbershopSummary, IBarbershopDataSource } from "@/model/datasources/iBarbershopDataSource";
@@ -70,6 +71,20 @@ export const DEMO_OWNER_SESSION: Session = {
     email: "dono@demo.app",
     avatarUrl: null,
     memberSince: new Date(2023, 5, 2),
+  },
+};
+
+/** Administrador de exemplo (moderação): entra com um e-mail que começa com "admin" (ex.: admin@demo.app). */
+export const DEMO_ADMIN_SESSION: Session = {
+  token: "demo-admin",
+  roles: ["cliente", "admin"],
+  user: {
+    id: "demo-admin",
+    name: "Equipe Barber Agenda",
+    phone: "11900000000",
+    email: "admin@demo.app",
+    avatarUrl: null,
+    memberSince: new Date(2023, 0, 10),
   },
 };
 
@@ -348,7 +363,13 @@ export class DemoAuthDataSource implements IAuthDataSource {
   async login(email: string): Promise<Session> {
     await demoAtraso();
     const e = email.trim().toLowerCase();
-    this.atual = e.startsWith("dono") ? DEMO_OWNER_SESSION : e.startsWith("barbeiro") ? DEMO_BARBER_SESSION : DEMO_SESSION;
+    this.atual = e.startsWith("dono")
+      ? DEMO_OWNER_SESSION
+      : e.startsWith("barbeiro")
+        ? DEMO_BARBER_SESSION
+        : e.startsWith("admin")
+          ? DEMO_ADMIN_SESSION
+          : DEMO_SESSION;
     clienteAtual = this.atual === DEMO_SESSION ? "demo-felipe" : this.atual.user.id;
     vinculosAtuais = PROFISSIONAL_DO_USUARIO[this.atual.user.id] ?? [];
     sessaoAtual = this.atual;
@@ -397,6 +418,11 @@ export class DemoBarbershopDataSource implements IBarbershopDataSource {
     const barbearia = DEMO_BARBERSHOPS.find((b) => b.id === id);
     if (!barbearia) throw naoEncontrada();
     return { ...barbearia };
+  }
+
+  /** Aceita a denúncia (sem gravar) para o fluxo poder ser visto no modo demonstração. */
+  async reportBarbershop(): Promise<void> {
+    await demoAtraso();
   }
 
   async listProfessionals(barbershopId: string): Promise<Professional[]> {
@@ -740,5 +766,59 @@ export class DemoModerationDataSource implements IModerationDataSource {
       moderationStatus: decision === "aprovar" ? "aprovada" : "rejeitada",
       rejectionReason: decision === "aprovar" ? null : reason,
     };
+  }
+
+  /** Uma denúncia de exemplo contra a primeira barbearia (issue #47). */
+  private denuncias: BarbershopReport[] = [
+    {
+      id: "demo-denuncia",
+      barbershop: { ...DEMO_BARBERSHOPS[0], moderationStatus: "aprovada" },
+      guideline: "nome_ofensivo",
+      description: null,
+      reporterEmail: "cliente@exemplo.com",
+      ownerName: "Dono",
+      ownerEmail: "dono@exemplo.com",
+      previousWarnings: 0,
+      reportedAt: new Date(),
+    },
+  ];
+
+  private sancionadas: SanctionedBarbershop[] = [];
+
+  async listReports(): Promise<BarbershopReport[]> {
+    await demoAtraso();
+    return this.denuncias.map((d) => ({ ...d }));
+  }
+
+  async dismissReport(reportId: string): Promise<void> {
+    await demoAtraso();
+    this.denuncias = this.denuncias.filter((d) => d.id !== reportId);
+  }
+
+  async listSanctioned(): Promise<SanctionedBarbershop[]> {
+    await demoAtraso();
+    return this.sancionadas.map((s) => ({ ...s }));
+  }
+
+  async applySanction(
+    barbershopId: string,
+    action: SanctionAction,
+    guideline: Guideline | null,
+    message: string | null,
+  ): Promise<Barbershop> {
+    await demoAtraso();
+    const base =
+      this.sancionadas.find((s) => s.barbershop.id === barbershopId)?.barbershop ??
+      DEMO_BARBERSHOPS.find((b) => b.id === barbershopId);
+    if (!base) throw naoEncontrada();
+    this.denuncias = this.denuncias.filter((d) => d.barbershop.id !== barbershopId);
+    this.sancionadas = this.sancionadas.filter((s) => s.barbershop.id !== barbershopId);
+    if (action === "aviso" && guideline && message) {
+      return { ...base, lastWarning: { guideline, message, issuedAt: new Date() } };
+    }
+    const status = action === "bloqueio" ? "bloqueada" : action === "banimento" ? "banida" : "aprovada";
+    const barbearia: Barbershop = { ...base, moderationStatus: status, rejectionReason: message };
+    if (status !== "aprovada") this.sancionadas.push({ barbershop: barbearia, ownerName: "Dono", ownerEmail: "dono@exemplo.com" });
+    return barbearia;
   }
 }
