@@ -1,20 +1,20 @@
-// Moderar barbearia (issue #47, só administradores): diálogo do Material 3 com a ação no topo
-// (Aviso, Bloquear, Banir ou Reativar), a diretriz violada em opções de escolha única e a mensagem
-// que o dono recebe. Reativar não pede diretriz e a mensagem é opcional.
+// Moderar barbearia (issue #47, só administradores): diálogo do Material 3 com a ação (Dar aviso,
+// Bloquear, Banir ou Reativar) e a diretriz violada em opções de escolha única, e a mensagem que o
+// dono recebe. Reativar não pede diretriz e a mensagem é opcional. A ação usa opções, e não um
+// Segmented button, porque três rótulos com o ✓ não cabem na largura do diálogo.
 
 import { View } from "react-native";
 
 import { Button } from "@/view/components/button";
 import { Dialog } from "@/view/components/dialog";
 import { RadioGroup, type RadioOption } from "@/view/components/radioGroup";
-import { SegmentedButton } from "@/view/components/segmentedButton";
 import { TextField } from "@/view/components/textField";
 import { useDesignSystem } from "@/view/components/themeProvider";
 import { Typography } from "@/view/components/typography";
 
 export type SanctionActionOption<A extends string> = {
     value: A;
-    /** Rótulo curto do segmento (ex.: "Bloquear"). */
+    /** Rótulo da opção (ex.: "Bloquear"). */
     label: string;
     /** Rótulo do botão de confirmar (ex.: "Enviar aviso"). */
     confirmLabel: string;
@@ -92,13 +92,19 @@ export const SanctionDialog = <A extends string, G extends string>({
             }
         >
             <View style={{ gap: theme.spacing.lg }}>
-                {actions.length > 1 && action ? (
-                    <SegmentedButton
-                        accessibilityLabel="Ação da moderação"
-                        segments={actions.map((a) => ({ value: a.value, label: a.label }))}
-                        selected={action}
-                        onSelect={onSelectAction}
-                    />
+                {actions.length > 1 ? (
+                    <View style={{ gap: theme.spacing.xs }}>
+                        <Typography variant="titleSmall" weight="700" accessibilityRole="header">
+                            Ação
+                        </Typography>
+                        <RadioGroup
+                            accessibilityLabel="Ação da moderação"
+                            options={actions.map((a) => ({ value: a.value, label: a.label }))}
+                            selected={action}
+                            onSelect={onSelectAction}
+                            disabled={sending}
+                        />
+                    </View>
                 ) : null}
                 {escolhida?.requiresGuideline ? (
                     <View style={{ gap: theme.spacing.xs }}>

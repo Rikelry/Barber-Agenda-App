@@ -74,6 +74,20 @@ export const DEMO_OWNER_SESSION: Session = {
   },
 };
 
+/** Administrador de exemplo (moderação): entra com um e-mail que começa com "admin" (ex.: admin@demo.app). */
+export const DEMO_ADMIN_SESSION: Session = {
+  token: "demo-admin",
+  roles: ["cliente", "admin"],
+  user: {
+    id: "demo-admin",
+    name: "Equipe Barber Agenda",
+    phone: "11900000000",
+    email: "admin@demo.app",
+    avatarUrl: null,
+    memberSince: new Date(2023, 0, 10),
+  },
+};
+
 export const DEMO_BARBERSHOPS: Barbershop[] = [
   {
     id: "demo-don-corleone",
@@ -349,7 +363,13 @@ export class DemoAuthDataSource implements IAuthDataSource {
   async login(email: string): Promise<Session> {
     await demoAtraso();
     const e = email.trim().toLowerCase();
-    this.atual = e.startsWith("dono") ? DEMO_OWNER_SESSION : e.startsWith("barbeiro") ? DEMO_BARBER_SESSION : DEMO_SESSION;
+    this.atual = e.startsWith("dono")
+      ? DEMO_OWNER_SESSION
+      : e.startsWith("barbeiro")
+        ? DEMO_BARBER_SESSION
+        : e.startsWith("admin")
+          ? DEMO_ADMIN_SESSION
+          : DEMO_SESSION;
     clienteAtual = this.atual === DEMO_SESSION ? "demo-felipe" : this.atual.user.id;
     vinculosAtuais = PROFISSIONAL_DO_USUARIO[this.atual.user.id] ?? [];
     sessaoAtual = this.atual;

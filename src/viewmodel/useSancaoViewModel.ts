@@ -26,7 +26,7 @@ export type SancaoOpcao = {
 const OPCOES: Record<SanctionAction, SancaoOpcao> = {
   aviso: {
     value: "aviso",
-    label: "Aviso",
+    label: "Dar aviso",
     confirmLabel: "Enviar aviso",
     description: "o dono recebe o aviso por e-mail e na Gestão. A barbearia continua no app.",
     destructive: false,
