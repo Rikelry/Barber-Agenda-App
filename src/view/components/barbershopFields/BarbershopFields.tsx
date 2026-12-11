@@ -5,7 +5,7 @@
 import type { ComponentProps, ReactNode } from "react";
 import { View } from "react-native";
 
-import { maskPhone, PHONE_MASK_MAX_LENGTH } from "@/view/components/format";
+import { CEP_MASK_MAX_LENGTH, maskCep, maskPhone, PHONE_MASK_MAX_LENGTH } from "@/view/components/format";
 import { TextField } from "@/view/components/textField";
 import { useDesignSystem } from "@/view/components/themeProvider";
 import { Typography } from "@/view/components/typography";
@@ -30,9 +30,11 @@ export type BarbershopFieldsProps = {
     full?: boolean;
     /** Limite do nome: o campo não aceita mais que isso e mostra o contador (ex.: 12/20). */
     nameMaxLength?: number;
+    /** Só leitura (ex.: barbearia banida, que não pode mais ser editada). */
+    disabled?: boolean;
 };
 
-export const BarbershopFields = ({ values, errors, onChange, full = false, nameMaxLength }: BarbershopFieldsProps) => {
+export const BarbershopFields = ({ values, errors, onChange, full = false, nameMaxLength, disabled = false }: BarbershopFieldsProps) => {
     const { theme } = useDesignSystem();
     const { spacing } = theme;
     const campo = (
@@ -48,6 +50,7 @@ export const BarbershopFields = ({ values, errors, onChange, full = false, nameM
             value={values[field]}
             onChangeText={(t) => onChange(field, t)}
             errorText={errors[field]}
+            disabled={disabled}
             {...extra}
         />
     );
@@ -91,7 +94,12 @@ export const BarbershopFields = ({ values, errors, onChange, full = false, nameM
             })}
 
             {secao("ENDEREÇO")}
-            {campo("cep", "CEP", "Ex: 01311-000", { keyboardType: "number-pad" })}
+            {campo("cep", "CEP", "Ex: 01311-000", {
+                keyboardType: "number-pad",
+                maxLength: CEP_MASK_MAX_LENGTH,
+                value: maskCep(values.cep),
+                onChangeText: (t) => onChange("cep", maskCep(t)),
+            })}
             {campo("street", "Rua", "Ex: Av. Paulista")}
             {full
                 ? lado(

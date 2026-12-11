@@ -112,6 +112,10 @@ describe("OwnerUseCases", () => {
       number: "Informe o número.",
       neighborhood: "Informe o bairro.",
     });
+    // CEP só com letras não passa (issue #46): antes, sem dígitos, a validação deixava passar.
+    expect(await campos(casos.createBarbershop({ name: "Barbearia", phone: "(11) 3444-4444", ...COMPLETO, cep: "abcde" }))).toEqual({
+      cep: "O CEP tem 8 números.",
+    });
     // Nome com mais de 20 caracteres não passa (Barbearia, card do Início e topo da barbearia).
     expect(await campos(casos.createBarbershop({ name: "Barbearia Muito Comprida", phone: "(11) 3444-4444", ...COMPLETO }))).toEqual({
       name: "Use no máximo 20 caracteres.",
