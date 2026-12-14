@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícone "calendar-month" do Material Design Icons (Pictogrammers, licença Apache 2.0), extraído da fonte
+     do @react-native-vector-icons/material-design-icons 14.0.0. Usado na NavigationBar nativa (Android). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M192,213L192,256L149,256L149,213L192,213ZM277,213L277,256L235,256L235,213L277,213ZM363,213L363,256L320,256L320,213L363,213ZM405,64Q423,64 435.5,76.5Q448,89 448,107L448,405Q448,423 435.5,435.5Q423,448 405,448L107,448Q89,448 76.5,435.5Q64,423 64,405L64,107Q64,89 76.5,76.5Q89,64 107,64L128,64L128,21L171,21L171,64L341,64L341,21L384,21L384,64L405,64ZM405,405L405,171L107,171L107,405L405,405ZM192,299L192,341L149,341L149,299L192,299ZM277,299L277,341L235,341L235,299L277,299ZM363,299L363,341L320,341L320,299L363,299Z" />
+</vector>
