@@ -177,3 +177,13 @@ Versões no formato `MAIOR.MENOR.CORREÇÃO`. Mudança grande = versão nova (ex
   - **Detalhe da barbearia:** quando ela não está aprovada (só o dono e o administrador chegam nela), o Aviso de moderação aparece abaixo da foto; o administrador vê um texto próprio (`description`).
   - **Editar barbearia banida:** só leitura, com campos e foto desabilitados e sem "Salvar alterações".
 
+## 0.5.7 · 14/12/26
+
+- Barra de navegação nativa no Android.
+- **Responsáveis:** @jose2gabriel e assistente de IA
+- **Mudanças:**
+  - **Android:** a barra inferior passa a ser a `NavigationBar` nativa do Material 3 (Jetpack Compose, `@expo/ui/jetpack-compose`), com as cores do tema atual (indicador `primary`, fundo `surface-container`). Indicador, animação, ripple, acessibilidade e área segura vêm do componente nativo.
+  - **iOS e web:** sem mudança; continuam com a `TabBar` em React Native.
+  - Ícones da barra no Android em vector drawable XML (`assets/images/navigation/`), os mesmos do Material Design Icons.
+  - Limitações registradas em `tab-bar.md`: altura de 80 dp do componente nativo e sem a variante horizontal em tablets.
+
