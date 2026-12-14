@@ -69,4 +69,41 @@ describe("NotificationUseCases", () => {
     await casos.clearReminders();
     expect(notificacoes.cancelAll).toHaveBeenCalled();
   });
+
+  it("usa nome padrão quando a barbearia falha e busca cada barbearia só uma vez", async () => {
+    const agendados: LocalReminder[] = [];
+    const notificacoes: jest.Mocked<ILocalNotificationService> = {
+      requestPermission: jest.fn(async () => true),
+      listScheduledIds: jest.fn(async () => []),
+      schedule: jest.fn(async (r: LocalReminder) => {
+        agendados.push(r);
+      }),
+      cancel: jest.fn(async () => undefined),
+      cancelAll: jest.fn(async () => undefined),
+    };
+    const agendamentos = {
+      listMine: jest.fn(async () => [
+        agendamento("x1", new Date(2026, 10, 30, 15, 0), "confirmed"),
+        agendamento("x2", new Date(2026, 10, 30, 16, 0), "confirmed"),
+      ]),
+    } as unknown as IAppointmentDataSource;
+    const getBarbershop = jest.fn(async () => {
+      throw new Error("offline");
+    });
+    const casos = new NotificationUseCases(notificacoes, agendamentos, {
+      getBarbershop,
+    } as unknown as IBarbershopDataSource);
+
+    await casos.syncAppointmentReminders(AGORA);
+
+    expect(getBarbershop).toHaveBeenCalledTimes(1);
+    expect(agendados.map((r) => r.id)).toEqual(["x1", "x2"]);
+    expect(agendados[0]?.body).toContain("na a barbearia.");
+  });
+
+  it("sair não quebra se falhar ao cancelar todos os lembretes", async () => {
+    const { notificacoes, casos } = montar([]);
+    notificacoes.cancelAll.mockRejectedValueOnce(new Error("sem módulo"));
+    await expect(casos.clearReminders()).resolves.toBeUndefined();
+  });
 });

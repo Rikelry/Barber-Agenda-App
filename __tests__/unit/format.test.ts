@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 
-import { formatPhone, maskPhone, PHONE_MASK_MAX_LENGTH } from "@/view/components/format";
+import { CEP_MASK_MAX_LENGTH, formatPhone, maskCep, maskPhone, PHONE_MASK_MAX_LENGTH } from "@/view/components/format";
 
 describe("maskPhone", () => {
   it("formata enquanto a pessoa digita", () => {
@@ -39,5 +39,49 @@ describe("maskPhone", () => {
 
   it("abre formatado o telefone salvo só com dígitos", () => {
     expect(maskPhone("86999990000")).toBe(formatPhone("86999990000"));
+  });
+});
+
+describe("formatPhone", () => {
+  it("usa 5 + 4 dígitos com 11 e 4 + 4 com 10", () => {
+    expect(formatPhone("86999990000")).toBe("(86) 99999-0000");
+    expect(formatPhone("8633330000")).toBe("(86) 3333-0000");
+  });
+
+  it("devolve o texto original quando não tem 10 nem 11 dígitos", () => {
+    expect(formatPhone("123")).toBe("123");
+    expect(formatPhone("")).toBe("");
+  });
+});
+
+describe("maskCep", () => {
+  it("põe o hífen a partir do 6º dígito, enquanto digita", () => {
+    expect(maskCep("")).toBe("");
+    expect(maskCep("0")).toBe("0");
+    expect(maskCep("01311")).toBe("01311");
+    expect(maskCep("013110")).toBe("01311-0");
+    expect(maskCep("01311000")).toBe("01311-000");
+  });
+
+  it("ignora letras e símbolos digitados ou colados", () => {
+    expect(maskCep("abc")).toBe("");
+    expect(maskCep("01a311.000")).toBe("01311-000");
+    expect(maskCep("CEP: 01311-000")).toBe("01311-000");
+  });
+
+  it("não passa de 8 dígitos (9 caracteres com o hífen)", () => {
+    expect(maskCep("0131100099")).toBe("01311-000");
+    expect(maskCep("01311-0001")).toBe("01311-000");
+    expect(maskCep("01311000").length).toBe(CEP_MASK_MAX_LENGTH);
+  });
+
+  it("apagar depois do hífen não deixa o hífen sobrando", () => {
+    expect(maskCep("01311-")).toBe("01311");
+    expect(maskCep("01311-0")).toBe("01311-0");
+  });
+
+  it("abre mascarado o CEP salvo, com ou sem hífen", () => {
+    expect(maskCep("01311-000")).toBe("01311-000");
+    expect(maskCep("01311000")).toBe("01311-000");
   });
 });

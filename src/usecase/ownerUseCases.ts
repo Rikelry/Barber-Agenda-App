@@ -81,7 +81,8 @@ const validarBarbearia = (f: BarbershopForm) => {
   if (f.name.trim().length < 3) e.name = "Informe o nome da barbearia.";
   else if (f.name.trim().length > BARBERSHOP_NAME_MAX_LENGTH) e.name = `Use no máximo ${BARBERSHOP_NAME_MAX_LENGTH} caracteres.`;
   if (digitos(f.phone).length < 10 || digitos(f.phone).length > 11) e.phone = "Informe o telefone com DDD.";
-  if (digitos(f.cep) && digitos(f.cep).length !== 8) e.cep = "O CEP tem 8 números.";
+  // Preenchido só com letras também é inválido (digitos daria vazio e passaria).
+  if (f.cep.trim() && digitos(f.cep).length !== 8) e.cep = "O CEP tem 8 números.";
   if (!f.street.trim()) e.street = "Informe a rua.";
   if (!f.number.trim()) e.number = "Informe o número.";
   if (!f.neighborhood.trim()) e.neighborhood = "Informe o bairro.";

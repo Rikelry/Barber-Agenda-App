@@ -1,5 +1,6 @@
 import type { Barbershop } from "@/model/entities/barbershop";
 import type { BusinessHours } from "@/model/entities/businessHours";
+import type { Guideline } from "@/model/entities/moderation";
 import type { Professional } from "@/model/entities/professional";
 import type { Service } from "@/model/entities/service";
 
@@ -22,6 +23,8 @@ export interface IBarbershopDataSource {
   listBarbershops(): Promise<Barbershop[]>;
   listBarbershopSummaries(): Promise<BarbershopSummary[]>;
   getBarbershop(id: string): Promise<Barbershop>;
+  /** Denúncia de barbearia (issue #47): vai para a fila do administrador. */
+  reportBarbershop(barbershopId: string, guideline: Guideline, description: string | null): Promise<void>;
   /** As do usuário logado em qualquer status de moderação (Minhas barbearias). */
   listMyBarbershops(): Promise<Barbershop[]>;
   listProfessionals(barbershopId: string): Promise<Professional[]>;

@@ -1,0 +1,115 @@
+appId: host.exp.exponent
+---
+# Fluxo E2E: entrar e criar conta.
+# Pré-requisito: Metro rodando em modo demonstração (EXPO_PUBLIC_USE_MOCK=1 npx expo start --go)
+# com "adb reverse tcp:8081 tcp:8081" (ou passe -e APP_URL=exp://127.0.0.1:8082).
+
+- evalScript: "${output.appUrl = typeof APP_URL !== 'undefined' && APP_URL ? APP_URL : 'exp://127.0.0.1:8081'}"
+- launchApp:
+    stopApp: true
+- openLink: ${output.appUrl}
+
+# Aguarda o app carregar ou o alerta de permissão do Expo Go aparecer.
+- extendedWaitUntil:
+    visible: "Barber Agenda|ALLOW|Permitir|Continue"
+    timeout: 30000
+
+- tapOn:
+    text: "ALLOW"
+    optional: true
+- tapOn:
+    text: "Permitir"
+    optional: true
+- tapOn:
+    text: "Continue"
+    optional: true
+- tapOn:
+    text: "Got it"
+    optional: true
+
+- extendedWaitUntil:
+    visible: "Barber Agenda"
+    timeout: 15000
+
+- tapOn:
+    text: "ALLOW"
+    optional: true
+
+# Garante o estado deslogado: se já estiver logado, sai da conta pela aba Perfil.
+- runFlow:
+    when:
+      visible: "Início"
+    commands:
+      - tapOn: "Perfil"
+      - scrollUntilVisible:
+          element: "Sair da conta"
+          direction: DOWN
+          timeout: 10000
+      - tapOn: "Sair da conta"
+      - tapOn: "Sair"
+
+- extendedWaitUntil:
+    visible: "Entrar"
+    timeout: 15000
+
+# Abre as opções de entrada (sheet recolhido → expandido) e o formulário por e-mail.
+- tapOn: "Entrar"
+- extendedWaitUntil:
+    visible: "Bem-vindo ao Barber Agenda"
+    timeout: 10000
+- tapOn: "Entrar com e-mail"
+- extendedWaitUntil:
+    visible: "Criar conta"
+    timeout: 10000
+
+# Cadastro: passo 1 escolhe o tipo de conta, passo 2 preenche os dados pessoais.
+- tapOn: "Criar conta"
+- extendedWaitUntil:
+    visible: "Como você vai usar o app?"
+    timeout: 10000
+- assertVisible: "Quero agendar"
+- assertVisible: "Tenho uma barbearia"
+- tapOn: "Quero agendar"
+- tapOn: "Continuar"
+- extendedWaitUntil:
+    visible: "Seus dados"
+    timeout: 10000
+- tapOn: "Nome completo"
+- inputText: "Cliente Teste"
+- tapOn: "E-mail"
+- inputText: "cliente.teste@demo.app"
+- tapOn: "Telefone celular"
+- inputText: "86999998888"
+- tapOn: "Senha"
+- inputText: "12345678"
+- tapOn: "Confirmar senha"
+- inputText: "12345678"
+- hideKeyboard
+- tapOn: "Criar conta"
+
+# No modo demonstração o cadastro é só leitura: a tela mostra o aviso e não cria a conta.
+- extendedWaitUntil:
+    visible: "Indisponível no modo demonstração."
+    timeout: 10000
+
+# Volta do passo "dados" para "tipo" e, depois, ao formulário de entrada.
+- tapOn: "Voltar"
+- extendedWaitUntil:
+    visible: "Como você vai usar o app?"
+    timeout: 10000
+- tapOn: "Voltar"
+- extendedWaitUntil:
+    visible: "Entrar com e-mail"
+    timeout: 10000
+
+# Entra com a conta de cliente do modo demonstração.
+- tapOn: "E-mail"
+- inputText: "cliente@demo.app"
+- tapOn: "Senha"
+- inputText: "123456"
+- hideKeyboard
+- tapOn: "Entrar"
+- extendedWaitUntil:
+    visible: "Tudo"
+    timeout: 15000
+- assertVisible: "Início"

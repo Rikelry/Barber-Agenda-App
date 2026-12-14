@@ -4,7 +4,19 @@ import type { IBarbershopDataSource } from "@/model/datasources/iBarbershopDataS
 import type { Barbershop } from "@/model/entities/barbershop";
 import type { Professional } from "@/model/entities/professional";
 import type { Service } from "@/model/entities/service";
+import { MemoryAuthSessionService } from "@/infra/services/memoryAuthSessionService";
+import type { UserRole } from "@/model/entities/session";
+import { ValidationError } from "@/model/errors";
 import { BarbershopUseCases, normalizeSearch } from "@/usecase/barbershopUseCases";
+
+import { SESSAO } from "../helpers/authFalso";
+
+/** Sessão do usuário u1 com os papéis dados; sem papéis, ninguém logado. */
+const sessao = (roles: UserRole[] | null = ["cliente"]) => {
+  const s = new MemoryAuthSessionService();
+  if (roles) s.setSession({ ...SESSAO, roles });
+  return s;
+};
 
 const barbearia = (id: string, name: string, address = "Rua A, 10"): Barbershop => ({
   id,
@@ -57,7 +69,7 @@ describe("BarbershopUseCases", () => {
   });
 
   it("lista barbearias em ordem alfabética e filtra por nome ou endereço", async () => {
-    const casos = new BarbershopUseCases(fonteFalsa());
+    const casos = new BarbershopUseCases(fonteFalsa(), sessao());
     expect((await casos.listBarbershops()).map((b) => b.name)).toEqual(["Barbearia Central", "Navalha de Ouro"]);
     expect((await casos.listBarbershops("frei serafim")).map((b) => b.id)).toEqual(["b2"]);
     expect(await casos.listBarbershops("nada disso")).toEqual([]);
@@ -65,13 +77,13 @@ describe("BarbershopUseCases", () => {
 
   it("detalhe traz serviços do mais barato ao mais caro e barbeiros em ordem", async () => {
     const segunda = new Date(2026, 10, 16, 10);
-    const detalhe = await new BarbershopUseCases(fonteFalsa()).getBarbershopDetail("b1", segunda);
+    const detalhe = await new BarbershopUseCases(fonteFalsa(), sessao()).getBarbershopDetail("b1", segunda);
     expect(detalhe.hoursToday).toEqual({ dayOfWeek: 1, openTime: "09:00", closeTime: "20:00" });
-    const domingo = await new BarbershopUseCases(fonteFalsa()).getBarbershopDetail("b1", new Date(2026, 10, 15, 10));
+    const domingo = await new BarbershopUseCases(fonteFalsa(), sessao()).getBarbershopDetail("b1", new Date(2026, 10, 15, 10));
     expect(domingo.hoursToday).toBeNull();
     expect(domingo.openNow).toBe(false);
     expect(detalhe.openNow).toBe(true);
-    const segundaNoite = await new BarbershopUseCases(fonteFalsa()).getBarbershopDetail("b1", new Date(2026, 10, 16, 20, 30));
+    const segundaNoite = await new BarbershopUseCases(fonteFalsa(), sessao()).getBarbershopDetail("b1", new Date(2026, 10, 16, 20, 30));
     expect(segundaNoite.openNow).toBe(false);
     expect(detalhe.barbershop.name).toBe("Barbearia Central");
     expect(detalhe.services.map((s) => s.name)).toEqual(["Corte", "Combo"]);
@@ -79,7 +91,7 @@ describe("BarbershopUseCases", () => {
   });
 
   it("lista barbeiros de todas as barbearias e filtra por especialidade ou barbearia", async () => {
-    const casos = new BarbershopUseCases(fonteFalsa());
+    const casos = new BarbershopUseCases(fonteFalsa(), sessao());
     const todos = await casos.listBarbers();
     expect(todos.map((b) => b.professional.name)).toEqual(["André Lima", "Ícaro Souza", "Zé Tesoura"]);
     expect(todos[1]!.barbershop.name).toBe("Navalha de Ouro");
@@ -89,7 +101,7 @@ describe("BarbershopUseCases", () => {
 
   it("perfil do barbeiro junta barbeiro, barbearia e serviços", async () => {
     const fonte = fonteFalsa();
-    const perfil = await new BarbershopUseCases(fonte).getBarberProfile("b1", "p2");
+    const perfil = await new BarbershopUseCases(fonte, sessao()).getBarberProfile("b1", "p2");
     expect(perfil.professional.name).toBe("Zé Tesoura");
     expect(perfil.barbershop.id).toBe("b1");
     expect(perfil.services[0]!.price).toBe(40);
@@ -99,6 +111,50 @@ describe("BarbershopUseCases", () => {
   it("repassa o erro da fonte de dados", async () => {
     const fonte = fonteFalsa();
     fonte.listBarbershops.mockRejectedValueOnce(new Error("falhou"));
-    await expect(new BarbershopUseCases(fonte).listBarbershops()).rejects.toThrow("falhou");
+    await expect(new BarbershopUseCases(fonte, sessao()).listBarbershops()).rejects.toThrow("falhou");
+  });
+});
+
+describe("BarbershopUseCases — denúncia (issue #47)", () => {
+  const fonte = () => ({
+    ...fonteFalsa(),
+    reportBarbershop: jest.fn(async (_id: string, _motivo: string, _relato: string | null) => undefined),
+  });
+  const motivo = async (p: Promise<void>) => {
+    try {
+      await p;
+      return null;
+    } catch (erro) {
+      return erro instanceof ValidationError ? erro.fields : erro;
+    }
+  };
+
+  it("só quem está logado e não é o dono nem administrador pode denunciar", () => {
+    const deOutro = { ...barbearia("b1", "Central"), ownerId: "outro" };
+    const minha = { ...barbearia("b1", "Central"), ownerId: "u1" };
+    expect(new BarbershopUseCases(fonte(), sessao()).canReport(deOutro)).toBe(true);
+    expect(new BarbershopUseCases(fonte(), sessao()).canReport(minha)).toBe(false);
+    expect(new BarbershopUseCases(fonte(), sessao(["cliente", "admin"])).canReport(deOutro)).toBe(false);
+    expect(new BarbershopUseCases(fonte(), sessao(null)).canReport(deOutro)).toBe(false);
+  });
+
+  it("exige o motivo e, com Outro, o relato", async () => {
+    const f = fonte();
+    const casos = new BarbershopUseCases(f, sessao());
+    expect(await motivo(casos.reportBarbershop("b1", null, ""))).toEqual({ guideline: "Escolha o motivo da denúncia." });
+    expect(await motivo(casos.reportBarbershop("b1", "outro", "   "))).toEqual({ description: "Conte o que aconteceu." });
+    expect(await motivo(casos.reportBarbershop("b1", "outro", "x".repeat(301)))).toEqual({
+      description: "Use no máximo 300 caracteres.",
+    });
+    expect(f.reportBarbershop).not.toHaveBeenCalled();
+  });
+
+  it("envia o relato só com Outro, sem espaços nas pontas", async () => {
+    const f = fonte();
+    const casos = new BarbershopUseCases(f, sessao());
+    await casos.reportBarbershop("b1", "outro", "  Cobraram a mais  ");
+    expect(f.reportBarbershop).toHaveBeenLastCalledWith("b1", "outro", "Cobraram a mais");
+    await casos.reportBarbershop("b1", "discurso_odio", "texto que sobrou de antes");
+    expect(f.reportBarbershop).toHaveBeenLastCalledWith("b1", "discurso_odio", null);
   });
 });

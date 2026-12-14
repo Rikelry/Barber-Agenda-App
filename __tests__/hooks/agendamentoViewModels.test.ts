@@ -56,6 +56,8 @@ const barbeariasFalsas = (profissionais = [pro("p1", "Alessandro"), pro("p2", "L
   listBarbershops: jest.fn(async () => [BARBEARIA]),
   getBarbershopDetail: jest.fn(async () => ({ barbershop: BARBEARIA, services: [SERVICO], professionals: profissionais, hoursToday: null, openNow: false })),
   listBarbers: jest.fn(async () => []),
+  canReport: jest.fn(() => true),
+  reportBarbershop: jest.fn(async () => undefined),
   getBarberProfile: jest.fn(async () => {
     throw new Error("não usado");
   }),

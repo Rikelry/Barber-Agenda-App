@@ -4,8 +4,22 @@ import type { IBarbeariaRepository } from "@/model/datasources/IBarbeariaReposit
 import type { IPortfolioRepository } from "@/model/datasources/IPortfolioRepository";
 import type { IProfissionalRepository } from "@/model/datasources/IProfissionalRepository";
 import type { IUsuarioRepository } from "@/model/datasources/IUsuarioRepository";
+import type { IServicoRepository } from "@/model/datasources/IServicoRepository";
 import type { IEmailService } from "@/model/services/IEmailService";
-import { DenunciarFotoPortfolioUseCase, RemoverFotoPortfolioUseCase } from "@/usecase/PortfolioServerUseCases";
+import {
+  AdicionarFotoPortfolioUseCase,
+  DenunciarFotoPortfolioUseCase,
+  ListarPortfolioUseCase,
+  RemoverFotoPortfolioUseCase,
+} from "@/usecase/PortfolioServerUseCases";
+
+const PROFISSIONAL = {
+  id: "p1",
+  userId: "u1",
+  barbershopId: "b1",
+  specialty: null,
+  createdAt: "2026-01-01",
+};
 
 const FOTO = {
   id: "f1",
@@ -72,5 +86,144 @@ describe("DenunciarFotoPortfolioUseCase", () => {
       denuncianteEmail: "cliente@mail.com",
       motivo: "foto ofensiva",
     });
+  });
+
+  it("usa 'desconhecido' quando não acha quem denunciou e normaliza motivo vazio para null", async () => {
+    const portfolio = { buscarPorId: jest.fn(async () => FOTO) } as unknown as IPortfolioRepository;
+    const usuarios = { buscarPorId: jest.fn(async () => null) } as unknown as IUsuarioRepository;
+    const email = { enviarDenunciaFoto: jest.fn(async () => undefined) } as unknown as jest.Mocked<IEmailService>;
+
+    await new DenunciarFotoPortfolioUseCase(portfolio, usuarios, email).executar("f1", "u9", "   ");
+
+    expect(email.enviarDenunciaFoto).toHaveBeenCalledWith(
+      expect.objectContaining({ denuncianteEmail: "desconhecido", motivo: null }),
+    );
+  });
+
+  it("falha com 404 quando a foto não existe", async () => {
+    const portfolio = { buscarPorId: jest.fn(async () => null) } as unknown as IPortfolioRepository;
+    const usuarios = { buscarPorId: jest.fn() } as unknown as IUsuarioRepository;
+    const email = { enviarDenunciaFoto: jest.fn() } as unknown as IEmailService;
+
+    await expect(
+      new DenunciarFotoPortfolioUseCase(portfolio, usuarios, email).executar("f1", "u9", null),
+    ).rejects.toMatchObject({ statusCode: 404, code: "PHOTO_NOT_FOUND" });
+  });
+});
+
+describe("ListarPortfolioUseCase", () => {
+  const montar = (profissional: typeof PROFISSIONAL | null) => {
+    const portfolio = {
+      listarPorProfissional: jest.fn(async (_id: string) => [FOTO]),
+      listarPorBarbearia: jest.fn(async (_id: string) => [FOTO]),
+      listarDestaques: jest.fn(async (_limite: number) => [FOTO]),
+    };
+    const profissionais = { buscarPorUserId: jest.fn(async () => profissional) } as unknown as IProfissionalRepository;
+    return { portfolio, casos: new ListarPortfolioUseCase(portfolio as unknown as IPortfolioRepository, profissionais) };
+  };
+
+  it("delega a listagem por profissional, por barbearia e os destaques", async () => {
+    const { portfolio, casos } = montar(PROFISSIONAL);
+
+    await casos.porProfissional("p9");
+    await casos.porBarbearia("b9");
+    await casos.destaques();
+
+    expect(portfolio.listarPorProfissional).toHaveBeenCalledWith("p9");
+    expect(portfolio.listarPorBarbearia).toHaveBeenCalledWith("b9");
+    expect(portfolio.listarDestaques).toHaveBeenCalledWith(12);
+  });
+
+  it("lista o portfólio do profissional logado", async () => {
+    const { portfolio, casos } = montar(PROFISSIONAL);
+
+    await casos.meu("u1");
+
+    expect(portfolio.listarPorProfissional).toHaveBeenCalledWith("p1");
+  });
+
+  it("recusa quem não é profissional", async () => {
+    const { casos } = montar(null);
+
+    await expect(casos.meu("u1")).rejects.toMatchObject({ statusCode: 403, code: "NOT_A_PROFESSIONAL" });
+  });
+});
+
+describe("AdicionarFotoPortfolioUseCase", () => {
+  const montar = (opcoes: { profissional?: unknown; servico?: unknown } = {}) => {
+    const portfolio = {
+      criar: jest.fn(async () => ({ ...FOTO, id: "f2" })),
+    } as unknown as IPortfolioRepository;
+    const profissionais = {
+      buscarPorUserId: jest.fn(async () => ("profissional" in opcoes ? opcoes.profissional : PROFISSIONAL)),
+    } as unknown as IProfissionalRepository;
+    const servicos = {
+      buscarPorId: jest.fn(async () => ("servico" in opcoes ? opcoes.servico : { id: "s1" })),
+    } as unknown as IServicoRepository;
+    return { portfolio, casos: new AdicionarFotoPortfolioUseCase(portfolio, profissionais, servicos) };
+  };
+
+  const base = {
+    userId: "u1",
+    imageUrl: "https://img/nova.jpg",
+    caption: "  degradê  ",
+    serviceId: null,
+    featured: false,
+    clientConsent: true,
+  };
+
+  it("publica a foto do profissional logado normalizando a legenda", async () => {
+    const { portfolio, casos } = montar();
+
+    await casos.executar(base);
+
+    expect(portfolio.criar).toHaveBeenCalledWith({
+      professionalId: "p1",
+      imageUrl: "https://img/nova.jpg",
+      caption: "degradê",
+      serviceId: null,
+      featured: false,
+      clientConsent: true,
+    });
+  });
+
+  it("assume legenda nula e destaque falso quando não informados", async () => {
+    const { portfolio, casos } = montar();
+
+    await casos.executar({ ...base, caption: "   ", featured: undefined });
+
+    expect(portfolio.criar).toHaveBeenCalledWith(expect.objectContaining({ caption: null, featured: false }));
+  });
+
+  it("valida o serviço quando informado", async () => {
+    const { portfolio, casos } = montar({ servico: { id: "s1" } });
+
+    await casos.executar({ ...base, serviceId: "s1" });
+
+    expect(portfolio.criar).toHaveBeenCalledWith(expect.objectContaining({ serviceId: "s1" }));
+  });
+
+  it("recusa serviço de outra barbearia", async () => {
+    const { casos } = montar({ servico: null });
+
+    await expect(casos.executar({ ...base, serviceId: "s9" })).rejects.toMatchObject({
+      statusCode: 404,
+      code: "SERVICE_NOT_FOUND",
+    });
+  });
+
+  it("exige confirmação do cliente (LGPD)", async () => {
+    const { casos } = montar();
+
+    await expect(casos.executar({ ...base, clientConsent: false })).rejects.toMatchObject({
+      statusCode: 400,
+      code: "CONSENT_REQUIRED",
+    });
+  });
+
+  it("recusa quem não é profissional", async () => {
+    const { casos } = montar({ profissional: null });
+
+    await expect(casos.executar(base)).rejects.toMatchObject({ statusCode: 403, code: "NOT_A_PROFESSIONAL" });
   });
 });

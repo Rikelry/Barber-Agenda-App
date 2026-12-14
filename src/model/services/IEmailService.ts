@@ -29,9 +29,35 @@ export interface ResultadoModeracao {
   motivo: string | null
 }
 
+/** Denúncia de uma barbearia (issue #47), enviada para o e-mail do suporte. */
+export interface DenunciaBarbeariaEmail {
+  barbershopId: string
+  nome: string
+  avatarUrl: string | null
+  donoNome: string
+  donoEmail: string
+  denuncianteId: string
+  denuncianteEmail: string
+  /** Rótulo da diretriz (ex.: "Racismo ou discurso de ódio"). */
+  motivo: string
+  descricao: string | null
+}
+
+/** Aviso, bloqueio, banimento ou reativação, avisado ao dono. */
+export interface SancaoEmail {
+  destinatario: string
+  nomeBarbearia: string
+  acao: 'aviso' | 'bloqueio' | 'banimento' | 'reativacao'
+  /** Rótulo da diretriz violada; null na reativação. */
+  diretriz: string | null
+  mensagem: string | null
+}
+
 export interface IEmailService {
   enviarEmailRecuperacaoSenha(destinatario: string, linkRedefinicao: string): Promise<void>
   enviarDenunciaFoto(denuncia: DenunciaFoto): Promise<void>
   enviarBarbeariaParaAnalise(barbearia: BarbeariaParaAnalise): Promise<void>
   enviarResultadoModeracao(resultado: ResultadoModeracao): Promise<void>
+  enviarDenunciaBarbearia(denuncia: DenunciaBarbeariaEmail): Promise<void>
+  enviarSancao(sancao: SancaoEmail): Promise<void>
 }
