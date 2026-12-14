@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícone "account" do Material Design Icons (Pictogrammers, licença Apache 2.0), extraído da fonte
+     do @react-native-vector-icons/material-design-icons 14.0.0. Usado na NavigationBar nativa (Android). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M256,85Q291,85 316,110Q341,135 341,170.5Q341,206 316,231Q291,256 256,256Q221,256 196,231Q171,206 171,170.5Q171,135 196,110Q221,85 256,85ZM256,299Q302,299 341.5,310.5Q381,322 404,341.5Q427,361 427,384L427,427L85,427L85,384Q85,361 108,341.5Q131,322 170.5,310.5Q210,299 256,299Z" />
+</vector>

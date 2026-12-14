@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícone "clock-outline" do Material Design Icons (Pictogrammers, licença Apache 2.0), extraído da fonte
+     do @react-native-vector-icons/material-design-icons 14.0.0. Usado na NavigationBar nativa (Android). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M256,427Q302,427 341.5,404Q381,381 404,341.5Q427,302 427,256Q427,210 404,170.5Q381,131 341.5,108Q302,85 256,85Q210,85 170.5,108Q131,131 108,170.5Q85,210 85,256Q85,302 108,341.5Q131,381 170.5,404Q210,427 256,427ZM256,43Q298,43 337.5,59Q377,75 407,105Q437,135 453,174.5Q469,214 469,256Q469,298 453,337.5Q437,377 407,407Q377,437 337.5,453Q298,469 256,469Q198,469 149,440.5Q100,412 71.5,363Q43,314 43,256Q43,214 59,174.5Q75,135 105,105Q135,75 174.5,59Q214,43 256,43ZM267,149L267,261L363,318L347,345L235,277L235,149L267,149Z" />
+</vector>
