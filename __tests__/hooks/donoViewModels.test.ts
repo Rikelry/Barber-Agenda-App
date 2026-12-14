@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { renderHook, waitFor } from "@testing-library/react-native";
 
 import type { Barbershop } from "@/model/entities/barbershop";
-import { ValidationError } from "@/model/errors";
+import { DomainError, ValidationError } from "@/model/errors";
 import type { IImagePickerService } from "@/model/services/iImagePickerService";
 import type { DayHours, IOwnerUseCases } from "@/usecase/iOwnerUseCases";
 import { useEditarBarbeariaViewModel } from "@/viewmodel/useEditarBarbeariaViewModel";
@@ -15,14 +15,17 @@ import { agir, authFalso } from "../helpers/authFalso";
 
 const mockPush = jest.fn();
 const mockDismissTo = jest.fn();
+const mockBack = jest.fn();
+const mockReplace = jest.fn();
+let mockCanGoBack = true;
 let mockParams: Record<string, string> = {};
 jest.mock("expo-router", () => ({
   router: {
     push: (...a: unknown[]) => mockPush(...a),
     dismissTo: (...a: unknown[]) => mockDismissTo(...a),
-    canGoBack: () => true,
-    back: jest.fn(),
-    replace: jest.fn(),
+    canGoBack: () => mockCanGoBack,
+    back: (...a: unknown[]) => mockBack(...a),
+    replace: (...a: unknown[]) => mockReplace(...a),
   },
   useLocalSearchParams: () => mockParams,
   useFocusEffect: (efeito: () => void) => require("react").useEffect(efeito, [efeito]),
@@ -60,6 +63,9 @@ const seletor = (): jest.Mocked<IImagePickerService> => ({
 beforeEach(() => {
   mockPush.mockClear();
   mockDismissTo.mockClear();
+  mockBack.mockClear();
+  mockReplace.mockClear();
+  mockCanGoBack = true;
   mockParams = {};
 });
 
@@ -191,5 +197,273 @@ describe("telas do dono", () => {
     expect(srv.current[0].form).toEqual({ name: "Corte", description: "", durationMinutes: "40", price: "50,00" });
     await agir(() => srv.current[1].submit());
     await waitFor(() => expect(dono.updateService).toHaveBeenCalledWith("b1", "s1", expect.objectContaining({ price: "50,00" }), null));
+  });
+});
+
+describe("useNovaBarbeariaViewModel (ramificações)", () => {
+  it("erro de validação fica nos campos", async () => {
+    const dono = donoFalso();
+    dono.createBarbershop.mockRejectedValueOnce(new ValidationError({ street: "Informe a rua." }));
+    const { result } = await renderHook(() => useNovaBarbeariaViewModel(dono, authFalso(), seletor()));
+    await agir(() => result.current[1].submit());
+    await waitFor(() => expect(result.current[0].fieldErrors.street).toBe("Informe a rua."));
+  });
+
+  it("erro de domínio mostra a mensagem do erro", async () => {
+    const dono = donoFalso();
+    dono.createBarbershop.mockRejectedValueOnce(new DomainError("deu ruim", "SERVER"));
+    const { result } = await renderHook(() => useNovaBarbeariaViewModel(dono, authFalso(), seletor()));
+    await agir(() => result.current[1].submit());
+    await waitFor(() => expect(result.current[0].errorMessage).toBe("deu ruim"));
+  });
+
+  it("erro inesperado usa a mensagem genérica", async () => {
+    const dono = donoFalso();
+    dono.createBarbershop.mockRejectedValueOnce(new Error("x"));
+    const { result } = await renderHook(() => useNovaBarbeariaViewModel(dono, authFalso(), seletor()));
+    await agir(() => result.current[1].submit());
+    await waitFor(() => expect(result.current[0].errorMessage).toBe("Erro inesperado. Tente de novo."));
+  });
+
+  it("escolher o logo define a foto", async () => {
+    const dono = donoFalso();
+    const { result } = await renderHook(() => useNovaBarbeariaViewModel(dono, authFalso(), seletor()));
+    await agir(() => result.current[1].pickLogo());
+    await waitFor(() => expect(result.current[0].logoUri).toBe("file:///logo.jpg"));
+  });
+
+  it("falha ao escolher o logo deixa sem foto", async () => {
+    const dono = donoFalso();
+    const picker = seletor();
+    picker.pickImage.mockRejectedValueOnce(new Error("x"));
+    const { result } = await renderHook(() => useNovaBarbeariaViewModel(dono, authFalso(), picker));
+    await agir(() => result.current[1].pickLogo());
+    expect(result.current[0].logoUri).toBeNull();
+  });
+
+  it("Voltar usa o histórico ou o perfil", async () => {
+    const dono = donoFalso();
+    mockCanGoBack = true;
+    const { result } = await renderHook(() => useNovaBarbeariaViewModel(dono, authFalso(), seletor()));
+    await agir(() => result.current[1].goBack());
+    expect(mockBack).toHaveBeenCalled();
+
+    mockCanGoBack = false;
+    await agir(() => result.current[1].goBack());
+    expect(mockReplace).toHaveBeenCalledWith("/perfil");
+  });
+
+  it("digitar num campo limpa o erro dele", async () => {
+    const dono = donoFalso();
+    dono.createBarbershop.mockRejectedValueOnce(new ValidationError({ street: "Informe a rua." }));
+    const { result } = await renderHook(() => useNovaBarbeariaViewModel(dono, authFalso(), seletor()));
+    await agir(() => result.current[1].submit());
+    await waitFor(() => expect(result.current[0].fieldErrors.street).toBe("Informe a rua."));
+    await agir(() => result.current[1].setField("street", "Rua B"));
+    expect(result.current[0].fieldErrors.street).toBeUndefined();
+    expect(result.current[0].form.street).toBe("Rua B");
+  });
+});
+
+describe("useEditarBarbeariaViewModel (ramificações)", () => {
+  it("erro de domínio e retry recuperam", async () => {
+    mockParams = { id: "b1" };
+    const dono = donoFalso();
+    dono.getBarbershopForm.mockRejectedValueOnce(new DomainError("sumiu", "NOT_FOUND"));
+    const { result } = await renderHook(() => useEditarBarbeariaViewModel(dono, seletor()));
+    await waitFor(() => expect(result.current[0].status).toBe("error"));
+    expect(result.current[0].errorMessage).toBe("sumiu");
+    await agir(() => result.current[1].retry());
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+  });
+
+  it("erro inesperado usa a mensagem genérica", async () => {
+    mockParams = { id: "b1" };
+    const dono = donoFalso();
+    dono.getBarbershopForm.mockRejectedValueOnce(new Error("x"));
+    const { result } = await renderHook(() => useEditarBarbeariaViewModel(dono, seletor()));
+    await waitFor(() => expect(result.current[0].status).toBe("error"));
+    expect(result.current[0].errorMessage).toBe("Erro inesperado. Tente de novo.");
+  });
+
+  it("recusada e corrigida volta para análise", async () => {
+    mockParams = { id: "b1" };
+    const dono = donoFalso();
+    dono.getBarbershopForm.mockResolvedValueOnce({
+      barbershop: { ...BARBEARIA, moderationStatus: "rejeitada", rejectionReason: "Nome impróprio" },
+      form: { name: "Matriz", phone: "11955554444", cep: "", street: "Rua A", number: "1", complement: "", neighborhood: "Centro", city: "", state: "" },
+    });
+    dono.updateBarbershop.mockResolvedValueOnce({ ...BARBEARIA, moderationStatus: "pendente" });
+    const { result } = await renderHook(() => useEditarBarbeariaViewModel(dono, seletor()));
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+    expect(result.current[0].moderation?.status).toBe("rejeitada");
+    await agir(() => result.current[1].save());
+    await waitFor(() => expect(result.current[0].successMessage).toBe("Alterações salvas. A barbearia voltou para análise."));
+    expect(result.current[0].moderation?.status).toBe("pendente");
+  });
+
+  it("erro de validação no salvar fica nos campos", async () => {
+    mockParams = { id: "b1" };
+    const dono = donoFalso();
+    dono.updateBarbershop.mockRejectedValueOnce(new ValidationError({ name: "Informe o nome." }));
+    const { result } = await renderHook(() => useEditarBarbeariaViewModel(dono, seletor()));
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+    await agir(() => result.current[1].save());
+    await waitFor(() => expect(result.current[0].fieldErrors.name).toBe("Informe o nome."));
+  });
+
+  it("erro de domínio e inesperado no salvar mostram a mensagem", async () => {
+    mockParams = { id: "b1" };
+    const dono = donoFalso();
+    dono.updateBarbershop.mockRejectedValueOnce(new DomainError("falhou", "SERVER"));
+    const { result } = await renderHook(() => useEditarBarbeariaViewModel(dono, seletor()));
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+    await agir(() => result.current[1].save());
+    await waitFor(() => expect(result.current[0].errorMessage).toBe("falhou"));
+
+    dono.updateBarbershop.mockRejectedValueOnce(new Error("x"));
+    await agir(() => result.current[1].save());
+    await waitFor(() => expect(result.current[0].errorMessage).toBe("Erro inesperado. Tente de novo."));
+  });
+
+  it("sem histórico, Voltar vai para a Gestão", async () => {
+    mockParams = { id: "b1" };
+    const dono = donoFalso();
+    mockCanGoBack = false;
+    const { result } = await renderHook(() => useEditarBarbeariaViewModel(dono, seletor()));
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+    await agir(() => result.current[1].goBack());
+    expect(mockReplace).toHaveBeenCalledWith("/gestao");
+  });
+
+  it("digitar limpa a mensagem de sucesso", async () => {
+    mockParams = { id: "b1" };
+    const dono = donoFalso();
+    const { result } = await renderHook(() => useEditarBarbeariaViewModel(dono, seletor()));
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+    await agir(() => result.current[1].save());
+    await waitFor(() => expect(result.current[0].successMessage).toBe("Alterações salvas."));
+    await agir(() => result.current[1].setField("name", "Nova"));
+    expect(result.current[0].successMessage).toBeNull();
+  });
+});
+
+describe("useServicosBarbeariaViewModel (ramificações)", () => {
+  it("erro de domínio e retry recuperam a lista", async () => {
+    mockParams = { id: "b1" };
+    const dono = donoFalso();
+    dono.listServices.mockRejectedValueOnce(new DomainError("sumiu", "NOT_FOUND"));
+    const { result } = await renderHook(() => useServicosBarbeariaViewModel(dono, seletor()));
+    await waitFor(() => expect(result.current[0].status).toBe("error"));
+    expect(result.current[0].errorMessage).toBe("sumiu");
+    await agir(() => result.current[1].retry());
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+  });
+
+  it("erro inesperado usa a mensagem genérica", async () => {
+    mockParams = { id: "b1" };
+    const dono = donoFalso();
+    dono.listServices.mockRejectedValueOnce(new Error("x"));
+    const { result } = await renderHook(() => useServicosBarbeariaViewModel(dono, seletor()));
+    await waitFor(() => expect(result.current[0].status).toBe("error"));
+    expect(result.current[0].errorMessage).toBe("Erro inesperado. Tente de novo.");
+  });
+
+  it("abre o novo em branco e fecha", async () => {
+    mockParams = { id: "b1" };
+    const dono = donoFalso();
+    const { result } = await renderHook(() => useServicosBarbeariaViewModel(dono, seletor()));
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+    await agir(() => result.current[1].openNew());
+    expect(result.current[0].editing).toBe("novo");
+    expect(result.current[0].form).toEqual({ name: "", description: "", durationMinutes: "", price: "" });
+    await agir(() => result.current[1].closeForm());
+    expect(result.current[0].editing).toBeNull();
+  });
+
+  it("cria um serviço novo e edita um existente", async () => {
+    mockParams = { id: "b1" };
+    const dono = donoFalso();
+    const { result } = await renderHook(() => useServicosBarbeariaViewModel(dono, seletor()));
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+    await agir(() => result.current[1].openNew());
+    await agir(() => result.current[1].setField("name", "Corte"));
+    await agir(() => result.current[1].submit());
+    await waitFor(() => expect(result.current[0].editing).toBeNull());
+    expect(dono.addService).toHaveBeenCalledWith("b1", expect.objectContaining({ name: "Corte" }), null);
+    expect(dono.listServices).toHaveBeenCalledTimes(2);
+
+    await agir(() =>
+      result.current[1].openEdit({ id: "s1", barbershopId: "b1", name: "Corte", description: null, durationMinutes: 40, price: 50, imageUrl: null }),
+    );
+    await agir(() => result.current[1].submit());
+    await waitFor(() => expect(result.current[0].editing).toBeNull());
+    expect(dono.updateService).toHaveBeenCalledWith("b1", "s1", expect.objectContaining({ name: "Corte" }), null);
+  });
+
+  it("erro de validação no submit fica nos campos", async () => {
+    mockParams = { id: "b1" };
+    const dono = donoFalso();
+    dono.addService.mockRejectedValueOnce(new ValidationError({ name: "Informe o nome." }));
+    const { result } = await renderHook(() => useServicosBarbeariaViewModel(dono, seletor()));
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+    await agir(() => result.current[1].openNew());
+    await agir(() => result.current[1].submit());
+    await waitFor(() => expect(result.current[0].fieldErrors.name).toBe("Informe o nome."));
+  });
+
+  it("erro inesperado no submit mostra a mensagem genérica", async () => {
+    mockParams = { id: "b1" };
+    const dono = donoFalso();
+    dono.addService.mockRejectedValueOnce(new Error("x"));
+    const { result } = await renderHook(() => useServicosBarbeariaViewModel(dono, seletor()));
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+    await agir(() => result.current[1].openNew());
+    await agir(() => result.current[1].submit());
+    await waitFor(() => expect(result.current[0].errorMessage).toBe("Erro inesperado. Tente de novo."));
+  });
+
+  it("escolher a foto define a imagem", async () => {
+    mockParams = { id: "b1" };
+    const dono = donoFalso();
+    const picker = seletor();
+    const { result } = await renderHook(() => useServicosBarbeariaViewModel(dono, picker));
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+    await agir(() => result.current[1].openNew());
+    await agir(() => result.current[1].pickPhoto());
+    await waitFor(() => expect(result.current[0].photoUri).toBe("file:///logo.jpg"));
+  });
+
+  it("falha ao escolher a foto não muda nada", async () => {
+    mockParams = { id: "b1" };
+    const dono = donoFalso();
+    const picker = seletor();
+    picker.pickImage.mockRejectedValueOnce(new Error("x"));
+    const { result } = await renderHook(() => useServicosBarbeariaViewModel(dono, picker));
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+    await agir(() => result.current[1].pickPhoto());
+    expect(result.current[0].photoUri).toBeNull();
+  });
+
+  it("sem histórico, Voltar vai para a Gestão", async () => {
+    mockParams = { id: "b1" };
+    const dono = donoFalso();
+    mockCanGoBack = false;
+    const { result } = await renderHook(() => useServicosBarbeariaViewModel(dono, seletor()));
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+    await agir(() => result.current[1].goBack());
+    expect(mockReplace).toHaveBeenCalledWith("/gestao");
+  });
+
+  it("openEdit formata preço com vírgula e duração como texto", async () => {
+    mockParams = { id: "b1" };
+    const dono = donoFalso();
+    const { result } = await renderHook(() => useServicosBarbeariaViewModel(dono, seletor()));
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+    await agir(() =>
+      result.current[1].openEdit({ id: "s1", barbershopId: "b1", name: "Corte", description: "Legal", durationMinutes: 40, price: 50, imageUrl: "https://x.png" }),
+    );
+    expect(result.current[0].form).toEqual({ name: "Corte", description: "Legal", durationMinutes: "40", price: "50,00" });
+    expect(result.current[0].photoUri).toBe("https://x.png");
   });
 });

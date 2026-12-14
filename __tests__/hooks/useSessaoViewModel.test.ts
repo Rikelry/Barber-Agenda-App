@@ -7,9 +7,17 @@ import { useSessaoViewModel } from "@/viewmodel/useSessaoViewModel";
 
 const mockReplace = jest.fn();
 jest.mock("expo-router", () => ({ router: { replace: (...a: unknown[]) => mockReplace(...a) } }));
-jest.mock("@/di/container", () => ({ authUseCases: {}, notificationUseCases: {} }));
+jest.mock("@/di/container", () => ({
+  authUseCases: { onSessionExpired: () => () => undefined },
+  notificationUseCases: { clearReminders: async () => undefined },
+}));
 
 describe("useSessaoViewModel", () => {
+  it("sem argumentos usa os casos do container (branch padrão)", async () => {
+    const { result } = await renderHook(() => useSessaoViewModel());
+    expect(result.current[0].expired).toBe(false);
+  });
+
   it("sessão expirada: apaga os lembretes e volta para o login com o aviso", async () => {
     let avisar: () => void = () => undefined;
     const parar = jest.fn();

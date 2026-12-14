@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 
 import type { Barbershop } from "@/model/entities/barbershop";
-import { ValidationError } from "@/model/errors";
+import { DomainError, ValidationError } from "@/model/errors";
 import type { Professional } from "@/model/entities/professional";
 import type { IBarbershopUseCases } from "@/usecase/iBarbershopUseCases";
 import type { IModerationUseCases } from "@/usecase/iModerationUseCases";
@@ -10,10 +10,20 @@ import { useBarbeirosViewModel } from "@/viewmodel/useBarbeirosViewModel";
 import { useDetalheBarbeariaViewModel } from "@/viewmodel/useDetalheBarbeariaViewModel";
 import { usePerfilBarbeiroViewModel } from "@/viewmodel/usePerfilBarbeiroViewModel";
 
+import { agir } from "../helpers/authFalso";
+
 const mockPush = jest.fn();
+const mockBack = jest.fn();
+const mockReplace = jest.fn();
+let mockCanGoBack = true;
 let mockParams: Record<string, string> = {};
 jest.mock("expo-router", () => ({
-  router: { push: (...args: unknown[]) => mockPush(...args) },
+  router: {
+    push: (...args: unknown[]) => mockPush(...args),
+    back: (...args: unknown[]) => mockBack(...args),
+    replace: (...args: unknown[]) => mockReplace(...args),
+    canGoBack: () => mockCanGoBack,
+  },
   useLocalSearchParams: () => mockParams,
   useFocusEffect: (efeito: () => void) => require("react").useEffect(efeito, [efeito]),
 }));
@@ -54,6 +64,9 @@ const moderacaoFalsa = (admin: boolean): jest.Mocked<IModerationUseCases> =>
 
 beforeEach(() => {
   mockPush.mockClear();
+  mockBack.mockClear();
+  mockReplace.mockClear();
+  mockCanGoBack = true;
   mockParams = {};
 });
 
@@ -69,6 +82,47 @@ describe("useBarbeirosViewModel", () => {
       pathname: "/barbeiro/[id]",
       params: { id: "p1", barbershopId: "b1" },
     });
+  });
+
+  it("erro de domínio mostra a mensagem do erro", async () => {
+    const casos = casosFalsos();
+    casos.listBarbers.mockRejectedValueOnce(new DomainError("msg", "SERVER"));
+    const { result } = await renderHook(() => useBarbeirosViewModel(casos));
+    await waitFor(() => expect(result.current[0].status).toBe("error"));
+    expect(result.current[0].errorMessage).toBe("msg");
+  });
+
+  it("erro inesperado usa a mensagem genérica", async () => {
+    const casos = casosFalsos();
+    casos.listBarbers.mockRejectedValueOnce(new Error("x"));
+    const { result } = await renderHook(() => useBarbeirosViewModel(casos));
+    await waitFor(() => expect(result.current[0].status).toBe("error"));
+    expect(result.current[0].errorMessage).toBe("Erro inesperado. Tente de novo.");
+  });
+
+  it("sem barbeiros fica no estado vazio", async () => {
+    const casos = casosFalsos();
+    casos.listBarbers.mockResolvedValueOnce([]);
+    const { result } = await renderHook(() => useBarbeirosViewModel(casos));
+    await waitFor(() => expect(result.current[0].status).toBe("empty"));
+  });
+
+  it("a busca é repassada para a API depois do atraso", async () => {
+    const casos = casosFalsos();
+    const { result } = await renderHook(() => useBarbeirosViewModel(casos));
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+    await agir(() => result.current[1].setSearch("zé"));
+    expect(result.current[0].search).toBe("zé");
+    await waitFor(() => expect(casos.listBarbers).toHaveBeenCalledWith("zé"), { timeout: 1500 });
+  });
+
+  it("retry busca de novo com o termo atual", async () => {
+    const casos = casosFalsos();
+    const { result } = await renderHook(() => useBarbeirosViewModel(casos));
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+    await agir(() => result.current[1].retry());
+    await waitFor(() => expect(casos.listBarbers).toHaveBeenCalledTimes(2));
+    expect(casos.listBarbers).toHaveBeenLastCalledWith("");
   });
 });
 
@@ -155,6 +209,71 @@ describe("usePerfilBarbeiroViewModel", () => {
     const { result } = await renderHook(() => usePerfilBarbeiroViewModel(casos));
     expect(result.current[0].status).toBe("error");
     expect(casos.getBarberProfile).not.toHaveBeenCalled();
+  });
+
+  it("erro de domínio e retry recupera o perfil", async () => {
+    mockParams = { id: "p1", barbershopId: "b1" };
+    const casos = casosFalsos();
+    casos.getBarberProfile.mockRejectedValueOnce(new DomainError("falhou", "SERVER"));
+    const { result } = await renderHook(() => usePerfilBarbeiroViewModel(casos));
+    await waitFor(() => expect(result.current[0].status).toBe("error"));
+    expect(result.current[0].errorMessage).toBe("falhou");
+    await agir(() => result.current[1].retry());
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+    expect(result.current[0].profile?.professional.id).toBe("p1");
+  });
+
+  it("erro inesperado usa a mensagem genérica", async () => {
+    mockParams = { id: "p1", barbershopId: "b1" };
+    const casos = casosFalsos();
+    casos.getBarberProfile.mockRejectedValueOnce(new Error("x"));
+    const { result } = await renderHook(() => usePerfilBarbeiroViewModel(casos));
+    await waitFor(() => expect(result.current[0].status).toBe("error"));
+    expect(result.current[0].errorMessage).toBe("Erro inesperado. Tente de novo.");
+  });
+
+  it("falha do portfólio não derruba a tela", async () => {
+    mockParams = { id: "p1", barbershopId: "b1" };
+    const casos = casosFalsos();
+    const portfolio = {
+      listByProfessional: jest.fn(async () => {
+        throw new Error("x");
+      }),
+    } as unknown as Parameters<typeof usePerfilBarbeiroViewModel>[1];
+    const { result } = await renderHook(() => usePerfilBarbeiroViewModel(casos, portfolio));
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+    expect(result.current[0].photos).toEqual([]);
+  });
+
+  it("abre a foto do portfólio com o profissional", async () => {
+    mockParams = { id: "p1", barbershopId: "b1" };
+    const casos = casosFalsos();
+    const { result } = await renderHook(() => usePerfilBarbeiroViewModel(casos));
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+    await agir(() => result.current[1].openPhoto("f1"));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: "/portfolio/[id]", params: { id: "f1", professionalId: "p1" } });
+  });
+
+  it("Voltar usa o histórico quando existe", async () => {
+    mockParams = { id: "p1", barbershopId: "b1" };
+    const casos = casosFalsos();
+    mockCanGoBack = true;
+    const { result } = await renderHook(() => usePerfilBarbeiroViewModel(casos));
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+    await agir(() => result.current[1].goBack());
+    expect(mockBack).toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it("sem histórico, Voltar vai para o início", async () => {
+    mockParams = { id: "p1", barbershopId: "b1" };
+    const casos = casosFalsos();
+    mockCanGoBack = false;
+    const { result } = await renderHook(() => usePerfilBarbeiroViewModel(casos));
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+    await agir(() => result.current[1].goBack());
+    expect(mockReplace).toHaveBeenCalledWith("/");
+    expect(mockBack).not.toHaveBeenCalled();
   });
 });
 

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { renderHook, waitFor } from "@testing-library/react-native";
 
-import { ValidationError } from "@/model/errors";
+import { DomainError, ValidationError } from "@/model/errors";
 import type { AgendaAppointment } from "@/model/entities/agendaAppointment";
 import type { IAgendaUseCases } from "@/usecase/iAgendaUseCases";
 import type { IProfessionalUseCases, RecurringBlock } from "@/usecase/iProfessionalUseCases";
@@ -9,11 +9,19 @@ import { useIndisponibilidadesViewModel } from "@/viewmodel/useIndisponibilidade
 import { useMeuTrabalhoViewModel } from "@/viewmodel/useMeuTrabalhoViewModel";
 import { useMinhaAgendaViewModel } from "@/viewmodel/useMinhaAgendaViewModel";
 
-import { agir, authFalso } from "../helpers/authFalso";
+import { agir, authFalso, SESSAO } from "../helpers/authFalso";
 
 const mockPush = jest.fn();
+const mockBack = jest.fn();
+const mockReplace = jest.fn();
+let mockCanGoBack = true;
 jest.mock("expo-router", () => ({
-  router: { push: (...a: unknown[]) => mockPush(...a), canGoBack: () => true, back: jest.fn(), replace: jest.fn() },
+  router: {
+    push: (...a: unknown[]) => mockPush(...a),
+    canGoBack: () => mockCanGoBack,
+    back: (...a: unknown[]) => mockBack(...a),
+    replace: (...a: unknown[]) => mockReplace(...a),
+  },
   useFocusEffect: (efeito: () => void) => require("react").useEffect(efeito, [efeito]),
 }));
 jest.mock("@/di/container", () => ({ professionalUseCases: {}, authUseCases: {}, agendaUseCases: {}, barbershopUseCases: {} }));
@@ -51,6 +59,9 @@ const falso = (): jest.Mocked<IProfessionalUseCases> => ({
 
 beforeEach(() => {
   mockPush.mockClear();
+  mockBack.mockClear();
+  mockReplace.mockClear();
+  mockCanGoBack = true;
 });
 
 const horario = (id: string, status: AgendaAppointment["status"], startsAt: Date): AgendaAppointment => ({
@@ -207,5 +218,53 @@ describe("useIndisponibilidadesViewModel", () => {
     await agir(() => result.current[1].removeRecurring(BLOCO));
     await waitFor(() => expect(result.current[0].confirmingRemove).toBeNull());
     expect(casos.removeRecurringBlock).toHaveBeenCalledWith(BLOCO);
+  });
+});
+
+describe("useMeuTrabalhoViewModel (ramificações)", () => {
+  it("erro de domínio mostra a mensagem do erro", async () => {
+    const casos = falso();
+    casos.getWorkplace.mockRejectedValueOnce(new DomainError("falhou", "SERVER"));
+    const { result } = await renderHook(() => useMeuTrabalhoViewModel(casos, authFalso()));
+    await waitFor(() => expect(result.current[0].status).toBe("error"));
+    expect(result.current[0].errorMessage).toBe("falhou");
+  });
+
+  it("erro inesperado e retry recupera", async () => {
+    const casos = falso();
+    casos.getWorkplace.mockRejectedValueOnce(new Error("x"));
+    const { result } = await renderHook(() => useMeuTrabalhoViewModel(casos, authFalso()));
+    await waitFor(() => expect(result.current[0].status).toBe("error"));
+    expect(result.current[0].errorMessage).toBe("Erro inesperado. Tente de novo.");
+    await agir(() => result.current[1].retry());
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+  });
+
+  it("Voltar usa o histórico quando existe e o perfil quando não", async () => {
+    const casos = falso();
+    mockCanGoBack = true;
+    const { result } = await renderHook(() => useMeuTrabalhoViewModel(casos, authFalso()));
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+    await agir(() => result.current[1].goBack());
+    expect(mockBack).toHaveBeenCalled();
+
+    mockCanGoBack = false;
+    await agir(() => result.current[1].goBack());
+    expect(mockReplace).toHaveBeenCalledWith("/perfil");
+  });
+
+  it("mostra o usuário da sessão quando há sessão", async () => {
+    const casos = falso();
+    const auth = authFalso();
+    auth.getSession.mockReturnValue(SESSAO);
+    const { result } = await renderHook(() => useMeuTrabalhoViewModel(casos, auth));
+    await waitFor(() => expect(result.current[0].status).toBe("content"));
+    expect(result.current[0].user).toEqual(SESSAO.user);
+
+    const authSem = authFalso();
+    authSem.getSession.mockReturnValue(null);
+    const { result: sem } = await renderHook(() => useMeuTrabalhoViewModel(casos, authSem));
+    await waitFor(() => expect(sem.current[0].status).toBe("content"));
+    expect(sem.current[0].user).toBeNull();
   });
 });

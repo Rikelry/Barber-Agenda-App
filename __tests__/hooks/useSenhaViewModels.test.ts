@@ -40,6 +40,53 @@ describe("useRecuperarSenhaViewModel", () => {
     await agir(() => result.current[1].backToLogin());
     expect(mockDismissTo).toHaveBeenCalledWith("/login");
   });
+
+  it("erro do servidor vira mensagem; erro comum vira a genérica", async () => {
+    const auth = authFalso();
+    auth.requestPasswordReset.mockRejectedValueOnce(new DomainError("Sem conexão com o servidor.", "NETWORK"));
+    const { result } = await renderHook(() => useRecuperarSenhaViewModel(auth));
+
+    await agir(() => result.current[1].submit());
+    await waitFor(() => expect(result.current[0].errorMessage).toBe("Sem conexão com o servidor."));
+    expect(result.current[0].loading).toBe(false);
+
+    auth.requestPasswordReset.mockRejectedValueOnce(new Error("boom"));
+    await agir(() => result.current[1].submit());
+    await waitFor(() => expect(result.current[0].errorMessage).toBe("Erro inesperado. Tente de novo."));
+  });
+
+  it("ValidationError sem o campo email usa a mensagem padrão", async () => {
+    const auth = authFalso();
+    auth.requestPasswordReset.mockRejectedValueOnce(new ValidationError({}));
+    const { result } = await renderHook(() => useRecuperarSenhaViewModel(auth));
+
+    await agir(() => result.current[1].submit());
+    await waitFor(() => expect(result.current[0].emailError).toBe("Confira os campos destacados."));
+  });
+
+  it("submit ignora chamadas enquanto está enviando", async () => {
+    const auth = authFalso();
+    let resolver: () => void = () => undefined;
+    auth.requestPasswordReset.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          resolver = () => resolve();
+        }),
+    );
+    const { result } = await renderHook(() => useRecuperarSenhaViewModel(auth));
+
+    await agir(() => result.current[1].submit());
+    await agir(() => result.current[1].submit());
+    await agir(() => resolver());
+    await waitFor(() => expect(result.current[0].sent).toBe(true));
+    expect(auth.requestPasswordReset).toHaveBeenCalledTimes(1);
+  });
+
+  it("sem argumento usa o authUseCases do container (branch padrão)", async () => {
+    const { result } = await renderHook(() => useRecuperarSenhaViewModel());
+    expect(result.current[0].email).toBe("");
+    expect(result.current[0].errorMessage).toBeNull();
+  });
 });
 
 describe("useRedefinirSenhaViewModel", () => {
