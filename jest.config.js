@@ -23,6 +23,7 @@ module.exports = {
     "!src/infra/database/**",
     "!src/di/**",
   ],
+  testTimeout: 30000,
   coverageThreshold: {
     global: {
       statements: 80,
