@@ -2,6 +2,17 @@
 
 Origem no sistema base: Material 3 Expressive, *flexible navigation bar*. Situação: Adaptado. Motivo da adaptação: as abas visíveis dependem do papel de quem entrou (Início, Agendas, Trabalho, Perfil), e as cores seguem a paleta marrom do app. Código em `src/view/components/tabBar/` e `src/view/components/mainTabBar/`.
 
+## Implementação por plataforma (desde 14/12/26)
+
+| Plataforma | Arquivo | Componente |
+| --- | --- | --- |
+| Android | `mainTabBar/MainTabBar.android.tsx` | `NavigationBar` e `NavigationBarItem` nativos do Material 3 (Jetpack Compose, `@expo/ui/jetpack-compose`) dentro de um `Host` |
+| iOS e web | `mainTabBar/MainTabBar.tsx` | `TabBar` em React Native (descrito abaixo), porque o Jetpack Compose só existe no Android |
+
+No Android, o indicador, a animação de seleção, o efeito de toque (ripple), a semântica de acessibilidade e a margem da barra de navegação do sistema vêm do componente nativo; não são desenhados à mão. As duas versões recebem as mesmas props (`active`, `tabs`, `onNavigate`) e os mesmos rótulos (`MainTabBar.types.ts`), então a aba ativa continua vindo da tela atual (`useTabBarViewModel`) e a navegação continua no Expo Router.
+
+**Android, tokens aplicados:** fundo `color.surface-container`; indicador `color.primary`; ícone ativo `color.on-primary`; rótulo ativo `color.primary` em negrito; ícone e rótulo inativos `color.on-surface-variant`; ícones de 24 dp. Os ícones são os mesmos do Material Design Icons, em vector drawable XML (`assets/images/navigation/`), extraídos da fonte do `@react-native-vector-icons/material-design-icons`. Situação: Adaptado.
+
 ## Quando usar
 
 - Como navegação principal entre as áreas do app, com 3 a 5 destinos.
@@ -49,6 +60,7 @@ Origem no sistema base: Material 3 Expressive, *flexible navigation bar*. Situa�
 - A barra usa só ícones do Material Design Icons (licença Apache 2.0), que têm o par contornado e preenchido exigido pelo M3. O resto do app continua com o `expo-symbols` (componente `Icon`). Situação: Adaptado.
 - O indicador usa `primary` em vez do `secondary-container` padrão do M3, a pedido (30/11/26), para destacar mais a aba ativa. Situação: Adaptado.
 - O app trava em retrato, então a variante horizontal só aparece em telas com 600 dp ou mais de largura, como tablets.
+- **Android (NavigationBar nativa):** a altura é a do componente do Material 3 (80 dp mais a área segura), e não os 64 dp da *flexible navigation bar* do M3 Expressive, que o `@expo/ui` ainda não oferece. Pelo mesmo motivo, não há a variante horizontal: em tablets os itens ficam empilhados (ícone sobre o rótulo). O peso do rótulo inativo segue o padrão do componente. Situação: Adaptado.
 
 ## Faça e evite
 
