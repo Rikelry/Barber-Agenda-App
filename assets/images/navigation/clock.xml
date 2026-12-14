@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícone "clock" do Material Design Icons (Pictogrammers, licença Apache 2.0), extraído da fonte
+     do @react-native-vector-icons/material-design-icons 14.0.0. Usado na NavigationBar nativa (Android). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M256,43Q214,43 174.5,59Q135,75 105,105Q75,135 59,174.5Q43,214 43,256Q43,298 59,337.5Q75,377 105,407Q135,437 174.5,453Q214,469 256,469Q298,469 337.5,453Q377,437 407,407Q437,377 453,337.5Q469,298 469,256Q469,214 453,174.5Q437,135 407,105Q377,75 337.5,59Q298,43 256,43ZM346,346L235,277L235,149L267,149L267,260L363,318L346,346Z" />
+</vector>
