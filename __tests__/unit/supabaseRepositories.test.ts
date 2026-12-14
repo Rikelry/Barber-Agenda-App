@@ -80,6 +80,7 @@ const { SupabaseProfissionalRepository } = require("@/infra/datasources/Supabase
 const { SupabaseServicoRepository } = require("@/infra/datasources/SupabaseServicoRepository") as typeof import("@/infra/datasources/SupabaseServicoRepository");
 const { SupabaseAgendamentoRepository } = require("@/infra/datasources/SupabaseAgendamentoRepository") as typeof import("@/infra/datasources/SupabaseAgendamentoRepository");
 const { SupabasePasswordResetTokenRepository } = require("@/infra/datasources/SupabasePasswordResetTokenRepository") as typeof import("@/infra/datasources/SupabasePasswordResetTokenRepository");
+const { SupabaseDenunciaBarbeariaRepository } = require("@/infra/datasources/SupabaseDenunciaBarbeariaRepository") as typeof import("@/infra/datasources/SupabaseDenunciaBarbeariaRepository");
 
 const ok = (data: unknown): RespostaFake => ({ data, error: null });
 const okComContagem = (data: unknown, count: number | null): RespostaFake => ({ data, error: null, count });
@@ -1335,5 +1336,169 @@ describe("SupabasePasswordResetTokenRepository", () => {
 
     mockEstado.fila = [falha("y")];
     await expect(repo.invalidarTokensAtivos("u1")).rejects.toThrow("Erro ao invalidar tokens antigos: y");
+  });
+});
+
+describe("SupabaseDenunciaBarbeariaRepository", () => {
+  const linha = (extra: Record<string, unknown> = {}): Record<string, unknown> => ({
+    id: "d1",
+    barbershop_id: "b1",
+    reporter_id: "u1",
+    reason: "fraude",
+    description: "Endereço falso",
+    status: "aberta",
+    created_at: "2026-01-01T00:00:00Z",
+    ...extra,
+  });
+  const esperado = {
+    id: "d1",
+    barbershopId: "b1",
+    reporterId: "u1",
+    motivo: "fraude",
+    descricao: "Endereço falso",
+    status: "aberta",
+    createdAt: "2026-01-01T00:00:00Z",
+  };
+
+  it("cria a denúncia mapeando a linha e envia os campos em snake_case", async () => {
+    fila(ok(linha()));
+    const denuncia = await new SupabaseDenunciaBarbeariaRepository().criar({
+      barbershopId: "b1",
+      reporterId: "u1",
+      motivo: "fraude",
+      descricao: "Endereço falso",
+    });
+
+    expect(denuncia).toEqual(esperado);
+    expect(chamada("from")?.args[0]).toBe("barbershop_reports");
+    expect(Object.keys(payloadDe("insert")).sort()).toEqual(["barbershop_id", "description", "reason", "reporter_id"]);
+  });
+
+  it("mapeia reporter_id e description nulos como null", async () => {
+    fila(ok(linha({ reporter_id: null, description: null })));
+    const denuncia = await new SupabaseDenunciaBarbeariaRepository().criar({
+      barbershopId: "b1",
+      reporterId: null,
+      motivo: "fraude",
+      descricao: null,
+    });
+
+    expect(denuncia).toMatchObject({ reporterId: null, descricao: null });
+  });
+
+  it("lança erro ao registrar denúncia", async () => {
+    fila(falha("boom"));
+    await expect(
+      new SupabaseDenunciaBarbeariaRepository().criar({ barbershopId: "b1", reporterId: "u1", motivo: "fraude", descricao: null })
+    ).rejects.toThrow("Erro ao registrar denúncia: boom");
+  });
+
+  it("busca por id, devolvendo null quando não encontra", async () => {
+    const repo = new SupabaseDenunciaBarbeariaRepository();
+
+    fila(ok(linha()));
+    expect(await repo.buscarPorId("d1")).toEqual(esperado);
+
+    fila(ok(null));
+    expect(await repo.buscarPorId("d1")).toBeNull();
+
+    fila(falha("x"));
+    await expect(repo.buscarPorId("d1")).rejects.toThrow("Erro ao buscar denúncia: x");
+  });
+
+  it("verifica se o usuário tem denúncia aberta pela contagem", async () => {
+    const repo = new SupabaseDenunciaBarbeariaRepository();
+
+    fila(okComContagem(null, 2));
+    expect(await repo.existeAbertaDoUsuario("b1", "u1")).toBe(true);
+
+    fila(okComContagem(null, 0));
+    expect(await repo.existeAbertaDoUsuario("b1", "u1")).toBe(false);
+
+    fila(okComContagem(null, null));
+    expect(await repo.existeAbertaDoUsuario("b1", "u1")).toBe(false);
+  });
+
+  it("lança erro ao checar denúncias do usuário", async () => {
+    fila(falha("x"));
+    await expect(new SupabaseDenunciaBarbeariaRepository().existeAbertaDoUsuario("b1", "u1")).rejects.toThrow(
+      "Erro ao checar denúncias do usuário: x"
+    );
+  });
+
+  it("lista as denúncias abertas e devolve vazio quando não há linhas", async () => {
+    const repo = new SupabaseDenunciaBarbeariaRepository();
+
+    fila(ok([linha(), linha({ id: "d2" })]));
+    expect(await repo.listarAbertas()).toHaveLength(2);
+
+    fila(ok(null));
+    expect(await repo.listarAbertas()).toEqual([]);
+
+    fila(falha("x"));
+    await expect(repo.listarAbertas()).rejects.toThrow("Erro ao listar denúncias: x");
+  });
+
+  it("descarta a denúncia marcando o admin e a data, e propaga o erro", async () => {
+    const repo = new SupabaseDenunciaBarbeariaRepository();
+
+    fila(ok(null));
+    await repo.descartar("d1", "adm");
+    expect(payloadDe("update")).toMatchObject({
+      status: "descartada",
+      resolved_by: "adm",
+      resolved_at: expect.any(String),
+    });
+
+    fila(falha("x"));
+    await expect(repo.descartar("d1", "adm")).rejects.toThrow("Erro ao descartar denúncia: x");
+  });
+
+  it("resolve as denúncias abertas da barbearia e propaga o erro", async () => {
+    const repo = new SupabaseDenunciaBarbeariaRepository();
+
+    fila(ok(null));
+    await repo.resolverDaBarbearia("b1", "adm");
+    expect(payloadDe("update")).toMatchObject({
+      status: "resolvida",
+      resolved_by: "adm",
+      resolved_at: expect.any(String),
+    });
+
+    fila(falha("x"));
+    await expect(repo.resolverDaBarbearia("b1", "adm")).rejects.toThrow("Erro ao resolver denúncias: x");
+  });
+
+  it("registra a sanção na tabela barbershop_sanctions e propaga o erro", async () => {
+    const repo = new SupabaseDenunciaBarbeariaRepository();
+
+    fila(ok(null));
+    await repo.registrarSancao({ barbershopId: "b1", adminId: "adm", acao: "aviso", diretriz: "fraude", mensagem: "Cuidado" });
+    expect(chamada("from")?.args[0]).toBe("barbershop_sanctions");
+    expect(payloadDe("insert")).toEqual({
+      barbershop_id: "b1",
+      admin_id: "adm",
+      action: "aviso",
+      guideline: "fraude",
+      message: "Cuidado",
+    });
+
+    fila(falha("x"));
+    await expect(
+      repo.registrarSancao({ barbershopId: "b1", adminId: "adm", acao: "aviso", diretriz: null, mensagem: null })
+    ).rejects.toThrow("Erro ao registrar sanção: x");
+  });
+
+  it("conta os avisos da barbearia e propaga o erro", async () => {
+    const repo = new SupabaseDenunciaBarbeariaRepository();
+
+    fila(okComContagem(null, 5));
+    expect(await repo.contarAvisos("b1")).toBe(5);
+
+    fila(okComContagem(null, null));
+    expect(await repo.contarAvisos("b1")).toBe(0);
+
+    fila(falha("x"));
+    await expect(repo.contarAvisos("b1")).rejects.toThrow("Erro ao contar avisos: x");
   });
 });

@@ -128,4 +128,47 @@ describe("rotas de denúncia e sanção de barbearia (issue #47)", () => {
     expect(r.status).toBe(204);
     expect(descartarUC.executar).toHaveBeenCalledWith("d1", "adm");
   });
+
+  it("denunciar encaminha o erro do caso de uso para o errorHandler", async () => {
+    denunciarUC.executar.mockRejectedValueOnce(new Error("x"));
+    const r = await request(app)
+      .post("/barbershops/b1/denunciar")
+      .set("Authorization", bearer(["cliente"], "c1"))
+      .send({ motivo: "assedio" });
+    expect(r.status).toBe(500);
+    expect(r.body.error).toBe("INTERNAL_ERROR");
+  });
+
+  it("listarDenuncias encaminha o erro do caso de uso para o errorHandler", async () => {
+    listarDenunciasUC.executar.mockRejectedValueOnce(new Error("x"));
+    const r = await request(app).get("/barbershops/denuncias").set("Authorization", bearer(["admin"], "adm"));
+    expect(r.status).toBe(500);
+    expect(r.body.error).toBe("INTERNAL_ERROR");
+  });
+
+  it("descartar encaminha o erro do caso de uso para o errorHandler", async () => {
+    descartarUC.executar.mockRejectedValueOnce(new Error("x"));
+    const r = await request(app)
+      .post("/barbershops/denuncias/d1/descartar")
+      .set("Authorization", bearer(["admin"], "adm"));
+    expect(r.status).toBe(500);
+    expect(r.body.error).toBe("INTERNAL_ERROR");
+  });
+
+  it("aplicarSancao encaminha o erro do caso de uso para o errorHandler", async () => {
+    sancaoUC.executar.mockRejectedValueOnce(new Error("x"));
+    const r = await request(app)
+      .post("/barbershops/b1/sancoes")
+      .set("Authorization", bearer(["admin"], "adm"))
+      .send({ acao: "reativacao" });
+    expect(r.status).toBe(500);
+    expect(r.body.error).toBe("INTERNAL_ERROR");
+  });
+
+  it("listarSancionadas encaminha o erro do caso de uso para o errorHandler", async () => {
+    sancionadasUC.executar.mockRejectedValueOnce(new Error("x"));
+    const r = await request(app).get("/barbershops/sancionadas").set("Authorization", bearer(["admin"], "adm"));
+    expect(r.status).toBe(500);
+    expect(r.body.error).toBe("INTERNAL_ERROR");
+  });
 });
